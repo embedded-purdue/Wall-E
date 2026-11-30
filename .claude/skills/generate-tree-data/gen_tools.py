@@ -2,10 +2,10 @@
 """plan: emit diverse generation cells for one person. check: validate, run on mocks, dedupe, coverage, split.
 
   gen_tools.py plan  <person> [-n 30]      # person in PEOPLE
-  gen_tools.py check [files...]            # default: training/walle/generated/*.json
+  gen_tools.py check [--only <person>] [files...]  # default: training/walle/generated/*.json
 Needs pyyaml (the BT validator imports it).
 """
-import csv, glob, hashlib, json, random, re, sys
+import argparse, csv, hashlib, json, random, re, sys
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
@@ -22,7 +22,7 @@ QUOTA = {"search": 35, "navigate": 35, "grab": 45, "release": 40, "arm": 30,
 # Pure chat ("tell me a joke", "goodnight") is type=conversation in the test set: no tree. So Say is only
 # ever part of a physical/perceptual task here, never the whole request.
 # Shapes the mocks can actually run from an empty-handed start (grab needs NavigateTo first,
-# Release/Crush need something held, LookAt/NavigateTo need a found object or user/home).
+# Release/Crush need something held).
 ARCH = {
     "search": ["find_only", "find_with_hint", "find_then_say_result"],
     "navigate": ["find_then_go", "go_to_user_or_home", "find_go_then_express"],
@@ -86,9 +86,42 @@ def load(path):
     return json.loads(Path(path).read_text()) if Path(path).exists() else []
 
 
+def node_kind(node):
+    return node.get("ID") if node.tag in ("Action", "Condition") else node.tag
+
+
+def robustness(root):
+    # ponytail: document order only, upgrade to path analysis if branch reachability must be proven.
+    found, leaves, has_failure_path = set(), 0, False
+    for node in root.iter():
+        kind = node_kind(node)
+        leaves += not len(node)
+        if kind in ("SearchFor", "IsVisible"):
+            found.add(node.get("object", "").strip().lower())
+        elif kind in ("NavigateTo", "LookAt", "Grab", "IsAt"):
+            target = node.get("object" if kind == "Grab" else "target", "").strip().lower()
+            if target not in found:
+                rule = "find-first-home/isat" if target == "home" or kind == "IsAt" else "find-first"
+                yield f"{rule}: {kind} {target!r} has no earlier IsVisible/SearchFor"
+        elif kind in FALLBACK and len(node) and not len(node[-1]) and node_kind(node[-1]) in ("Say", "Express"):
+            has_failure_path = True
+    if leaves == 1:
+        yield "failure-path: single-leaf tree"
+    if not has_failure_path:
+        yield "failure-path: no Fallback/ReactiveFallback ending in Say or Express"
+
+
+def has_hint(item):
+    try:
+        return any(node_kind(node) == "SearchFor" and node.get("hint")
+                   for node in ET.fromstring(item.get("tree_xml") or "").iter())
+    except (ET.ParseError, TypeError):
+        return False
+
+
 def simulate(node, world, trace):
     """Tick the tree once against skills.mock_skills.MockWorld (same rules as mock_skills_node)."""
-    tag = node.get("ID") if node.tag in ("Action", "Condition") else node.tag
+    tag = node_kind(node)
     kids = list(node)
     if tag in ("root", "BehaviorTree"):
         return simulate(kids[0], world, trace)
@@ -124,7 +157,27 @@ def plan(person, n):
     batch = len(mine)  # new seed each time you have more data -> no repeated cells
     rng = random.Random(f"{person}-{batch}")
     pool = OBJECTS[PEOPLE.index(person)::len(PEOPLE)]
-    need = {k: max(QUOTA[k] - have[k], 0) for k in QUOTA}
+    all_items = [item for path in GEN.glob("*.json") for item in load(path)]
+    primary = Counter(item.get("primary") for item in all_items)
+    archetypes = Counter(item.get("archetype") for item in all_items)
+    registers = Counter(item.get("register") for item in all_items)
+    hints = Counter(has_hint(item) for item in all_items if item.get("primary") != "refuse")
+    remaining = max(TARGET - (batch - have["refuse"]), 0)
+    deficits = {k: max(len(PEOPLE) * QUOTA[k] - primary[k], 0) for k in QUOTA}
+    if not any(deficits.values()):
+        deficits = QUOTA
+    total = sum(deficits.values())
+    need = {k: remaining * deficit // total for k, deficit in deficits.items()}
+    by_remainder = sorted(deficits, key=lambda k: remaining * deficits[k] % total, reverse=True)
+    for k in by_remainder[:remaining - sum(need.values())]:
+        need[k] += 1
+
+    def least_used(options, counts):
+        lowest = min(counts[option] for option in options)
+        choice = rng.choice([option for option in options if counts[option] == lowest])
+        counts[choice] += 1
+        return choice
+
     cells = []
     for i in range(n):
         left = {k: v for k, v in need.items() if v > 0}
@@ -132,17 +185,17 @@ def plan(person, n):
             break
         p = rng.choices(list(left), weights=list(left.values()))[0]
         need[p] -= 1
-        arch = rng.choice(ARCH[p])
+        arch = least_used(ARCH[p], archetypes)
         if arch in NO_OBJECT:
             obj = rng.choice(["user", "home"]) if arch == "go_to_user_or_home" else "none"
         else:  # least-used objects first so a person's pool is spread evenly
             opts = CRUSHABLE[PEOPLE.index(person)::len(PEOPLE)] if p == "crush" else pool
-            low = min(used[o] for o in opts)
-            obj = rng.choice([o for o in opts if used[o] == low])
-            used[obj] += 1
+            obj = least_used(opts, used)
         c = {"cell": f"{person}-{batch + i:03d}", "primary": p, "archetype": arch,
-             "object": obj, "register": rng.choice(REGISTERS)}
-        if arch == "find_with_hint" or (p in ("search", "grab", "release") and rng.random() < .25):
+             "object": obj, "register": least_used(REGISTERS, registers)}
+        hint_options = ((True,) if arch == "find_with_hint" else
+                        (False, True) if p in ("search", "grab", "release") else (False,))
+        if least_used(hint_options, hints):
             c["hint"] = "add a location hint (under/behind/next to/on something) and pass it to SearchFor"
         if p == "arm":
             c["pose"] = rng.choice([p for p in POSES if p != "crush_drop"])  # crush_drop is only ever part of a crush
@@ -156,16 +209,19 @@ def plan(person, n):
     print(json.dumps({"person": person, "have": dict(have), "remaining_after": need, "cells": cells}, indent=1))
 
 
-def check(files):
+def check(files, only=None):
     from bt_validator import BehaviorTreeValidator
     from skills.mock_skills import MockWorld
     v = BehaviorTreeValidator.from_yaml(REPO / "akshat-work/model/wall_e.yaml")
     with open(REPO / "akshat-work/model/benchmark/test_set.csv", newline="") as f:
         ref = [(r["request"], "test set " + r["id"]) for r in csv.DictReader(f)]
     ref += [(s["request"], "example " + s["id"]) for s in load(REPO / "akshat-work/model/benchmark/example_library.json")]
-    files = [Path(f) for f in (files or sorted(glob.glob(str(GEN / "*.json"))))]
-    data = {f: load(f) for f in files}
+    paths = [Path(f).resolve() for f in files]
+    if only or not paths:
+        paths = sorted(set(paths).union(GEN.glob("*.json")))
+    data = {path: load(path) for path in paths}
     errs, seen, ids, shapes = [], [], set(), Counter()
+    say_texts = Counter()
     for path, items in data.items():
         before = json.dumps(items, indent=2) + "\n"
         for it in items:
@@ -201,6 +257,12 @@ def check(files):
                       # the mock crushes anything held; the BT contract is empty aluminum cans only
                       if nd.tag == "Crush" and not re.search(r"\bcans?\b", a.get("object", "").lower()):
                           errs.append(f"{tag}: Crush only takes empty aluminum cans, not '{a.get('object')}'")
+                      if node_kind(nd) == "Say":
+                          say_text = a["text"]
+                          say_texts[say_text] += 1
+                          if say_texts[say_text] > 5:
+                              errs.append(f"{tag}: say-repeat: {say_text!r} exceeds 5 uses")
+                  errs.extend(f"{tag}: {error}" for error in robustness(root))
                   trace = []
                   if not simulate(root, MockWorld(), trace):
                       errs.append(f"{tag}: fails on mocks: {' > '.join(trace)}")
@@ -217,7 +279,7 @@ def check(files):
             seen.append((it["request"], tag))
             it["split"] = split_of(it)
         after = json.dumps(items, indent=2) + "\n"
-        if after != before:  # only touch files whose split stamps changed -> no churn in teammates' files
+        if after != before and (not only or path.stem == only):
             path.write_text(after)
     print(f"{'person':8}" + "".join(f"{k[:6]:>8}" for k in QUOTA) + "   total")
     for path, items in data.items():
@@ -228,8 +290,26 @@ def check(files):
     for s, n in shapes.most_common(5):
         if tot >= 20 and n / tot > .15:
             errs.append(f"tree shape is {n}/{tot} of data (>15%): {s[:80]}")
+    if only:
+        errs = [error for error in errs if error.startswith(f"{only}/")]
     print(f"\n{len(errs)} problem(s)")
     print("\n".join(errs))
+    items = [item for rows in data.values() for item in rows]
+    primary = Counter(item.get("primary") for item in items)
+    print("\nCombined distribution")
+    print("primary:", {kind: primary[kind] for kind in QUOTA})
+    for field, options in (("archetype", [arch for opts in ARCH.values() for arch in opts]),
+                           ("register", REGISTERS)):
+        counts = Counter(item.get(field) for item in items)
+        fair_share = tot / len(options)
+        print(f"{field}:", {option: counts[option] for option in options})
+        for option, count in counts.most_common():
+            if count > 1.5 * fair_share:
+                print(f"overrepresented {field}: {option!r} ({count}, fair share {fair_share:.1f})")
+    trees = [item for item in items if item.get("primary") != "refuse"]
+    hinted = sum(map(has_hint, trees))
+    print(f"hint rate: {hinted}/{len(trees)} ({hinted / (len(trees) or 1):.1%})")
+    print(f"refusals: {primary['refuse']}")
     return 1 if errs else 0
 
 
@@ -238,6 +318,10 @@ if __name__ == "__main__":
     if a[:1] == ["plan"]:
         plan(a[1], int(a[a.index("-n") + 1]) if "-n" in a else 30)
     elif a[:1] == ["check"]:
-        sys.exit(check(a[1:]))
+        parser = argparse.ArgumentParser(prog="gen_tools.py check")
+        parser.add_argument("--only", choices=PEOPLE)
+        parser.add_argument("files", nargs="*")
+        args = parser.parse_intermixed_args(a[1:])
+        sys.exit(check(args.files, args.only))
     else:
         print(__doc__)
