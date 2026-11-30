@@ -61,8 +61,11 @@ def test_empty_required_field_is_invalid_goal(skill, goal):
 def test_navigate_to_needs_a_location_found_object_or_known_spot():
   w = world()
   assert w.run('navigate_to', target='ball').reason == m.UNKNOWN_TARGET
+  assert w.run('navigate_to', target='user').reason == m.UNKNOWN_TARGET
+  assert w.run('search_for', object='user').success
   assert w.run('navigate_to', target='user').success
   assert w.run('navigate_to', target='ball', has_location=True).success
+  assert world(known_spots={'home'}).run('navigate_to', target='home').success
 
 
 def test_look_at_needs_target_in_view():
@@ -114,6 +117,8 @@ def test_crusher_unsafe_keeps_the_item():
 def test_is_at_distance():
   w = world()
   assert math.isnan(w.run('is_at', target='ball').distance)
+  assert math.isnan(w.run('is_at', target='user').distance)
+  assert w.run('search_for', object='user').success
   assert w.run('is_at', target='user').distance == pytest.approx(1.5)
   w.run('navigate_to', target='user')
   at = w.run('is_at', target='user', threshold=1.0)
