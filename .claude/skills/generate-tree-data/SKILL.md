@@ -56,11 +56,11 @@ Requests Wall-E can't or shouldn't do (too big, unsafe, no matching skill), matc
   - Use literal names (`object="ball"`), never `{placeholders}`.
   - Emotions and poses come from `skills/skills/mock_skills.py` (`EMOTIONS`, `NAMED_POSES`), so they always match the skills team.
   - The `crush_drop` pose only appears inside a crush.
-- **Location checks.** In document order, find a target with `IsVisible` or `SearchFor` before using its location. Use `Fallback(IsVisible, SearchFor)` when the robot should search if the target is out of view.
+- **Location checks.** A target must have been found by `IsVisible` or `SearchFor` on every path that reaches a step using its location. Sequences carry finds forward, and a fallback guarantees a find only if every branch does. `Inverter`, `ForceSuccess`, and `ForceFailure` pass no new finds to later steps. Use `Fallback(IsVisible, SearchFor)` when the robot should search if the target is out of view.
   - `find-first` covers `NavigateTo`, `LookAt`, and `Grab`, including targets named `user`.
   - `find-first-home/isat` covers those same actions when targeting `home`, and every `IsAt` target.
 - **`failure-path`.** A tree needs more than one leaf. Its top-level node must be a `Fallback` or `ReactiveFallback` wrapping the main task, with a `Say` or `Express` leaf as its last child. Use an in-character response appropriate to the failure.
-- **`say-repeat`.** Use any identical `Say` text at most five times across all generated files.
+- **`say-repeat`.** Use any `Say` text at most five times across all generated files, ignoring case, punctuation, and extra whitespace.
 - **Every tree must succeed on the mocks.** `check` runs it on `skills/skills/mock_skills.py` from an empty-handed start, with nothing visible. A failed step is an error even if the failure response succeeds. `IsVisible` and `IsAt` may return false:
   - Grab only after NavigateTo the same object.
   - Release and Crush only while holding something.
