@@ -13,6 +13,8 @@
 | `failure-path` (top-level Fallback) | 252 | 0 |
 | `failure-path` (single-leaf tree) | 47 | 0 |
 | `say-repeat` (>5 identical Say texts) | 0 | 0 |
+| Near-duplicate requests | 6 | 6 |
+| **Total checker problems** | **387** | **6** |
 
 ## Needs the author
 
@@ -28,6 +30,8 @@
   - `adwaiy-239`: `'Can you wave at the cat and say hi to her?'` ~ `akshat-256` `'um wave and then say hi to the cat'`
   - `adwaiy-278`: `'Is the calculator anywhere you can see right now?'` ~ `akshat-196` `'um can you see a sock anywhere right now'`
   - `adwaiy-292`: `'Look this way, toward me.'` ~ `akshat-263` `'Would you look my way, please?'`
+
+- Combined distribution warning: `find_go_grab_then_express` occurs 31 times across both lanes (fair share 20.7).
 
 ## Changed Items
 

@@ -14,6 +14,8 @@
 | `failure-path` (single-leaf tree) | 31 | 0 |
 | `say-repeat` (>5 identical Say texts) | 0 | 0 |
 | `missing` `emotion` (refusal items) | 4 | 4 |
+| Near-duplicate requests | 6 | 6 |
+| **Total checker problems** | **329** | **10** |
 
 ## Needs the author
 
@@ -31,6 +33,8 @@
   - `akshat-263`: `'Would you look my way, please?'` ~ `adwaiy-292` `'Look this way, toward me.'`
   - `akshat-265`: `'Sad face.'` ~ `adwaiy-053` `'uh show me your sad face'`
 - **Named room mentioned in request**: `akshat-135` mentions `'living room'` in the request (`'Nobody knows how a spoon ended up in the living room...'`); tree itself only targets `spoon`.
+
+- Combined distribution warning: `find_go_grab_then_express` occurs 31 times across both lanes (fair share 20.7).
 
 ## Changed Items
 
@@ -99,10 +103,10 @@
 | `akshat-073` | find-first, failure-path (top-level) | added Fallback(IsVisible, SearchFor) before NavigateTo 'user'; wrapped tree in Fallback(..., Say "Wall-E couldn't find you to say hi!") |
 | `akshat-074` | failure-path (single-leaf) | wrapped tree in Fallback(..., Say 'Wall-E tried to emote but froze!') |
 | `akshat-076` | failure-path (top-level) | wrapped tree in Fallback(..., Say 'The spoon slipped away from Wall-E!') |
-| `akshat-078` | failure-path (top-level) |  |
+| `akshat-078` | failure-path (top-level) | added failure Say "Wall-E looked but can't spot the charger." as the last Fallback child |
 | `akshat-079` | find-first-home/isat, failure-path (top-level) | added Fallback(IsVisible, SearchFor) before NavigateTo 'home'; wrapped tree in Fallback(..., Say "Wall-E couldn't drop off the action figure!") |
 | `akshat-080` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E's claw missed the toy dinosaur!") |
-| `akshat-081` | failure-path (top-level) |  |
+| `akshat-081` | failure-path (top-level) | added failure Say "Wall-E can't find the keys!" as the last Fallback child |
 | `akshat-082` | find-first-home/isat, failure-path (top-level) | added Fallback(IsVisible, SearchFor) before NavigateTo 'home'; wrapped tree in Fallback(..., Say "Releasing the beanie didn't work!") |
 | `akshat-083` | failure-path (top-level) | wrapped tree in Fallback(..., Say 'The paper airplane slipped away from Wall-E!') |
 | `akshat-084` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E can't get a hold of the glasses.") |
@@ -147,7 +151,7 @@
 | `akshat-128` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E's face isn't cooperating!") |
 | `akshat-129` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E couldn't get to the marker to report!") |
 | `akshat-130` | failure-path (top-level) | wrapped tree in Fallback(..., Say 'The charger slipped away from Wall-E!') |
-| `akshat-132` | failure-path (top-level) |  |
+| `akshat-132` | failure-path (top-level) | added failure Say 'The paper airplane is hiding from Wall-E!' as the last Fallback child |
 | `akshat-133` | failure-path (top-level) | wrapped tree in Fallback(..., Say 'Wall-E tried to emote but froze!') |
 | `akshat-134` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Grabbing the pepsi can didn't work out!") |
 | `akshat-135` | failure-path (top-level) | wrapped tree in Fallback(..., Say 'Wall-E got lost on the way!') |
@@ -156,7 +160,7 @@
 | `akshat-138` | find-first, failure-path (top-level) | added Fallback(IsVisible, SearchFor) before NavigateTo 'user'; wrapped tree in Fallback(..., Say "Wall-E couldn't drop off the apple!") |
 | `akshat-139` | find-first, failure-path (top-level) | added Fallback(IsVisible, SearchFor) before NavigateTo 'user'; wrapped tree in Fallback(..., Say "Wall-E couldn't drop off the beanie!") |
 | `akshat-140` | failure-path (top-level) | wrapped tree in Fallback(..., Say 'The crumpled soda can is too tough for Wall-E!') |
-| `akshat-141` | failure-path (top-level) |  |
+| `akshat-141` | failure-path (top-level) | added failure Say "Wall-E can't find the action figure!" as the last Fallback child |
 | `akshat-142` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E couldn't reach the whistle to announce it!") |
 | `akshat-143` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E can't get a hold of the calculator.") |
 | `akshat-144` | find-first, failure-path (top-level) | added Fallback(IsVisible, SearchFor) before NavigateTo 'user'; wrapped tree in Fallback(..., Say "Wall-E can't get a hold of the charger.") |
@@ -206,7 +210,7 @@
 | `akshat-210` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E can't get a hold of the crayon.") |
 | `akshat-211` | failure-path (top-level) | wrapped tree in Fallback(..., Say 'The empty lemonade can is too tough for Wall-E!') |
 | `akshat-212` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E can't let go of the toy car!") |
-| `akshat-213` | failure-path (top-level) |  |
+| `akshat-213` | failure-path (top-level) | added failure Say "Where's the water bottle? Wall-E has no idea!" as the last Fallback child |
 | `akshat-214` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E can't get there!") |
 | `akshat-215` | find-first-home/isat | added Fallback(IsVisible, SearchFor) before IsAt 'home' |
 | `akshat-216` | find-first-home/isat, failure-path (top-level) | added Fallback(IsVisible, SearchFor) before NavigateTo 'home'; wrapped tree in Fallback(..., Say "Wall-E couldn't drop off the keys!") |
@@ -222,15 +226,15 @@
 | `akshat-228` | failure-path (top-level) | wrapped tree in Fallback(..., Say 'That arm position is tricky for Wall-E!') |
 | `akshat-229` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E tried to crush but couldn't!") |
 | `akshat-230` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E's claw isn't cooperating!") |
-| `akshat-231` | failure-path (top-level) |  |
+| `akshat-231` | failure-path (top-level) | added failure Say "Where's the keys? Wall-E has no idea!" as the last Fallback child |
 | `akshat-233` | find-first, failure-path (single-leaf) | added Fallback(IsVisible, SearchFor) before NavigateTo 'user'; wrapped tree in Fallback(..., Say 'Wall-E lost track of where you are!') |
 | `akshat-235` | failure-path (single-leaf) | wrapped tree in Fallback(..., Say 'Expression failed for Wall-E!') |
-| `akshat-240` | failure-path (top-level) |  |
-| `akshat-241` | failure-path (top-level) |  |
-| `akshat-242` | failure-path (top-level) |  |
-| `akshat-243` | failure-path (top-level) |  |
-| `akshat-245` | failure-path (top-level) |  |
-| `akshat-246` | failure-path (top-level) |  |
+| `akshat-240` | failure-path (top-level) | added failure Say 'The spoon is hiding from Wall-E!' as the last Fallback child |
+| `akshat-241` | failure-path (top-level) | added failure Say 'The computer mouse is hiding from Wall-E!' as the last Fallback child |
+| `akshat-242` | failure-path (top-level) | added failure Say "Wall-E looked but can't spot the toy car." as the last Fallback child |
+| `akshat-243` | failure-path (top-level) | added failure Say 'No sign of the apple anywhere!' as the last Fallback child |
+| `akshat-245` | failure-path (top-level) | added failure Say 'No sign of the beanie anywhere!' as the last Fallback child |
+| `akshat-246` | failure-path (top-level) | added failure Say "Wall-E can't find the toothbrush!" as the last Fallback child |
 | `akshat-247` | failure-path (top-level) | wrapped tree in Fallback(..., Say 'The path is blocked for Wall-E!') |
 | `akshat-248` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E couldn't navigate there.") |
 | `akshat-249` | find-first, failure-path (single-leaf) | added Fallback(IsVisible, SearchFor) before NavigateTo 'user'; wrapped tree in Fallback(..., Say 'Wall-E tried to roll to you, but got stuck!') |
@@ -252,9 +256,9 @@
 | `akshat-273` | failure-path (top-level) | wrapped tree in Fallback(..., Say 'The empty aluminum can is too tough for Wall-E!') |
 | `akshat-274` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Crushing the empty lemonade can didn't work out!") |
 | `akshat-275` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E's crush failed on the crumpled soda can!") |
-| `akshat-276` | failure-path (top-level) |  |
-| `akshat-278` | failure-path (top-level) |  |
-| `akshat-279` | failure-path (top-level) |  |
+| `akshat-276` | failure-path (top-level) | added failure Say 'No sign of the action figure anywhere!' as the last Fallback child |
+| `akshat-278` | failure-path (top-level) | added failure Say 'The marker is hiding from Wall-E!' as the last Fallback child |
+| `akshat-279` | failure-path (top-level) | added failure Say "Wall-E can't find the phone!" as the last Fallback child |
 | `akshat-281` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Wall-E's claw missed the action figure!") |
 | `akshat-282` | failure-path (top-level) | wrapped tree in Fallback(..., Say "Grabbing the beanie didn't work out!") |
 | `akshat-284` | find-first, failure-path (top-level) | added Fallback(IsVisible, SearchFor) before NavigateTo 'user'; wrapped tree in Fallback(..., Say "Wall-E's claw missed the paper airplane!") |
