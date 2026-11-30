@@ -40,7 +40,7 @@ Python needs `pyyaml` (`pip install pyyaml`). `T=.claude/skills/generate-tree-da
   - `hint`: put a location in the request and pass it as `SearchFor hint="..."`.
   - `pose`, `emotion`, `message`: use them as given.
 - **Item fields** (all required): `id` (= `cell`), `request`, `description`, `tree_xml`, `primary`, `archetype`, `object`, `register`, `source: "claude-generated via generate-tree-data"`, `review_status: "needs_human_review"`.
-- Any whitespace in `tree_xml` is fine. `check` rewrites it to the canonical layout and stamps `split`. With `--only`, it still reads all generated files for deduplication, coverage, and distribution, and reports problems and writes updates only for the selected person.
+- Any whitespace in `tree_xml` is fine. `check` rewrites it to the canonical layout and stamps `split`. With `--only`, it checks the selected person last and reports their problems plus any global tree-shape violations. Coverage and distribution still include everyone, and only the selected file is updated.
 
 ## Refusals (`primary: "refuse"`, `archetype: "cannot_do"`)
 Requests Wall-E can't or shouldn't do (too big, unsafe, no matching skill), matching the test set's `cannot_do` type.
@@ -59,9 +59,9 @@ Requests Wall-E can't or shouldn't do (too big, unsafe, no matching skill), matc
 - **Location checks.** In document order, find a target with `IsVisible` or `SearchFor` before using its location. Use `Fallback(IsVisible, SearchFor)` when the robot should search if the target is out of view.
   - `find-first` covers `NavigateTo`, `LookAt`, and `Grab`, including targets named `user`.
   - `find-first-home/isat` covers those same actions when targeting `home`, and every `IsAt` target.
-- **`failure-path`.** A tree needs more than one leaf and must have a `Fallback` or `ReactiveFallback` whose last child is a `Say` or `Express` leaf. Use an in-character response appropriate to the failure.
+- **`failure-path`.** A tree needs more than one leaf. Its top-level node must be a `Fallback` or `ReactiveFallback` wrapping the main task, with a `Say` or `Express` leaf as its last child. Use an in-character response appropriate to the failure.
 - **`say-repeat`.** Use any identical `Say` text at most five times across all generated files.
-- **Every tree must succeed on the mocks.** `check` runs it on `skills/skills/mock_skills.py` from an empty-handed start, with nothing visible:
+- **Every tree must succeed on the mocks.** `check` runs it on `skills/skills/mock_skills.py` from an empty-handed start, with nothing visible. A failed step is an error even if the failure response succeeds. `IsVisible` and `IsAt` may return false:
   - Grab only after NavigateTo the same object.
   - Release and Crush only while holding something.
   - Crush only empty aluminum drink cans.
@@ -71,7 +71,7 @@ Requests Wall-E can't or shouldn't do (too big, unsafe, no matching skill), matc
 ## How the diversity works
 - **Quotas per primary action.** `plan` subtracts the counts in all generated files from the combined team quotas and scales the remaining deficits to the person's open slots. Refusals are extra and are never planned.
 - **Disjoint object pools.** Each person gets every third object and every third can, so two agents never write about the same object. Within a pool, objects are used evenly.
-- **Varied cells.** `plan` picks the least-used eligible archetype, register, and hint choice across all generated files and the current batch, breaking ties randomly.
+- **Varied cells.** `plan` picks the least-used eligible archetype and register across all generated files and the current batch, breaking ties randomly. It aims for hints on 25% of each batch's search, grab, and release cells, with a small adjustment based on past usage. `find_with_hint` always gets one.
 - **Combined distribution.** `check` prints primary, archetype and register counts, hint rate, and refusal count. It flags archetypes and registers above 1.5 times an even share.
 - **`check` rejects:**
   - near-duplicate requests (token Jaccard ≥ 0.6) against the test set, Akshat's `example_library.json` and **everyone's** files

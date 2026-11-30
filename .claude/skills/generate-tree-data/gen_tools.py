@@ -61,6 +61,7 @@ STOP = set("a an the to and or of in on at is it me my you your please can could
            "wall-e walle hey just that this um uh like".split())
 SEQ = {"Sequence", "ReactiveSequence", "SequenceStar", "PipelineSequence"}
 FALLBACK = {"Fallback", "ReactiveFallback"}
+HINT_PRIMARY = {"search", "grab", "release"}
 PASSTHROUGH = {"RetryUntilSuccessful", "Timeout", "Delay", "RateController", "Repeat"}
 REQUIRED = ("id", "request", "description", "tree_xml", "primary", "archetype", "object", "register",
             "source", "review_status")
@@ -92,7 +93,7 @@ def node_kind(node):
 
 def robustness(root):
     # ponytail: document order only, upgrade to path analysis if branch reachability must be proven.
-    found, leaves, has_failure_path = set(), 0, False
+    found, leaves = set(), 0
     for node in root.iter():
         kind = node_kind(node)
         leaves += not len(node)
@@ -103,12 +104,11 @@ def robustness(root):
             if target not in found:
                 rule = "find-first-home/isat" if target == "home" or kind == "IsAt" else "find-first"
                 yield f"{rule}: {kind} {target!r} has no earlier IsVisible/SearchFor"
-        elif kind in FALLBACK and len(node) and not len(node[-1]) and node_kind(node[-1]) in ("Say", "Express"):
-            has_failure_path = True
     if leaves == 1:
         yield "failure-path: single-leaf tree"
-    if not has_failure_path:
-        yield "failure-path: no Fallback/ReactiveFallback ending in Say or Express"
+    top = root[0][0]
+    if top.tag not in FALLBACK or len(top) < 2 or len(top[-1]) or node_kind(top[-1]) not in ("Say", "Express"):
+        yield "failure-path: top-level Fallback/ReactiveFallback must end in Say or Express"
 
 
 def has_hint(item):
@@ -161,7 +161,10 @@ def plan(person, n):
     primary = Counter(item.get("primary") for item in all_items)
     archetypes = Counter(item.get("archetype") for item in all_items)
     registers = Counter(item.get("register") for item in all_items)
-    hints = Counter(has_hint(item) for item in all_items if item.get("primary") != "refuse")
+    hints = Counter(has_hint(item) for item in all_items
+                    if item.get("primary") in HINT_PRIMARY or item.get("archetype") == "find_with_hint")
+    # ponytail: history can shift a batch by at most one hint at the 1:3 target.
+    hint_gap = max(-3, min(3, hints[False] - 3 * hints[True]))
     remaining = max(TARGET - (batch - have["refuse"]), 0)
     deficits = {k: max(len(PEOPLE) * QUOTA[k] - primary[k], 0) for k in QUOTA}
     if not any(deficits.values()):
@@ -193,10 +196,11 @@ def plan(person, n):
             obj = least_used(opts, used)
         c = {"cell": f"{person}-{batch + i:03d}", "primary": p, "archetype": arch,
              "object": obj, "register": least_used(REGISTERS, registers)}
-        hint_options = ((True,) if arch == "find_with_hint" else
-                        (False, True) if p in ("search", "grab", "release") else (False,))
-        if least_used(hint_options, hints):
-            c["hint"] = "add a location hint (under/behind/next to/on something) and pass it to SearchFor"
+        if p in HINT_PRIMARY or arch == "find_with_hint":
+            hinted = arch == "find_with_hint" or hint_gap > 0
+            hint_gap += -3 if hinted else 1
+            if hinted:
+                c["hint"] = "add a location hint (under/behind/next to/on something) and pass it to SearchFor"
         if p == "arm":
             c["pose"] = rng.choice([p for p in POSES if p != "crush_drop"])  # crush_drop is only ever part of a crush
         if "express" in arch or "emotion" in arch:
@@ -222,7 +226,8 @@ def check(files, only=None):
     data = {path: load(path) for path in paths}
     errs, seen, ids, shapes = [], [], set(), Counter()
     say_texts = Counter()
-    for path, items in data.items():
+    for path in sorted(data, key=lambda path: path.stem == only):
+        items = data[path]
         before = json.dumps(items, indent=2) + "\n"
         for it in items:
             tag = f"{path.stem}/{it.get('id')}"
@@ -264,7 +269,9 @@ def check(files, only=None):
                               errs.append(f"{tag}: say-repeat: {say_text!r} exceeds 5 uses")
                   errs.extend(f"{tag}: {error}" for error in robustness(root))
                   trace = []
-                  if not simulate(root, MockWorld(), trace):
+                  succeeded = simulate(root, MockWorld(), trace)
+                  if not succeeded or any("!" in step and step.split("!", 1)[0] not in ("IsVisible", "IsAt")
+                                          for step in trace):
                       errs.append(f"{tag}: fails on mocks: {' > '.join(trace)}")
                   shapes[re.sub(r'="[^"]*"', "", re.sub(r"\s+", "", it["tree_xml"]))] += 1
               except Exception as e:
@@ -287,11 +294,11 @@ def check(files, only=None):
         print(f"{path.stem:8}" + "".join(f"{c[k]:>4}/{QUOTA[k]:<3}" for k in QUOTA)
               + f"  {len(items) - c['refuse']}/{TARGET}" + (f"  +{c['refuse']} refusals" if c["refuse"] else ""))
     tot = sum(map(len, data.values()))
+    if only:
+        errs = [error for error in errs if error.startswith(f"{only}/")]
     for s, n in shapes.most_common(5):
         if tot >= 20 and n / tot > .15:
             errs.append(f"tree shape is {n}/{tot} of data (>15%): {s[:80]}")
-    if only:
-        errs = [error for error in errs if error.startswith(f"{only}/")]
     print(f"\n{len(errs)} problem(s)")
     print("\n".join(errs))
     items = [item for rows in data.values() for item in rows]
