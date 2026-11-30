@@ -1119,7 +1119,7 @@
   },
   {
     "id": "monish-086",
-    "request": "Before I roll out for errands, check if you're parked at home and whether the plastic fork is visible.",
+    "request": "Before I head out on errands, tell me if you are docked. If you are, can you also see the plastic fork?",
     "description": "find home, check if at home; if so report whether the plastic fork is visible",
     "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"home\" />\n                    <SearchFor object=\"home\" />\n                </Fallback>\n                <IsAt target=\"home\" />\n                <Fallback>\n                    <Sequence>\n                        <IsVisible object=\"plastic fork\" />\n                        <Say text=\"At the dock, and yes, Wall-E sees the plastic fork!\" />\n                    </Sequence>\n                    <Say text=\"At the dock, but no plastic fork in sight.\" />\n                </Fallback>\n            </Sequence>\n            <Say text=\"Wall-E isn't parked at the home dock right now!\" />\n        </Fallback>\n    </BehaviorTree>\n</root>",
     "primary": "query",
