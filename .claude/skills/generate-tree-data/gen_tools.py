@@ -5,7 +5,7 @@
   gen_tools.py check [--only <person>] [files...]  # default: training/walle/generated/*.json
 Needs pyyaml (the BT validator imports it).
 """
-import argparse, csv, hashlib, json, random, re, sys
+import argparse, csv, hashlib, json, random, re, sys, unicodedata
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
@@ -92,21 +92,35 @@ def node_kind(node):
 
 
 def robustness(root):
-    # ponytail: document order only, upgrade to path analysis if branch reachability must be proven.
-    found, leaves = set(), 0
-    for node in root.iter():
+    errors = []
+
+    def walk(node, found):
         kind = node_kind(node)
-        leaves += not len(node)
+        if kind in SEQ:
+            for child in node:
+                found = walk(child, found)
+            return found
+        if kind in FALLBACK:
+            return set.intersection(*(walk(child, found) for child in node))
+        if kind in PASSTHROUGH:
+            return walk(node[0], found)
         if kind in ("SearchFor", "IsVisible"):
-            found.add(node.get("object", "").strip().lower())
-        elif kind in ("NavigateTo", "LookAt", "Grab", "IsAt"):
+            return found | {node.get("object", "").strip().lower()}
+        if kind in ("NavigateTo", "LookAt", "Grab", "IsAt"):
             target = node.get("object" if kind == "Grab" else "target", "").strip().lower()
             if target not in found:
                 rule = "find-first-home/isat" if target == "home" or kind == "IsAt" else "find-first"
-                yield f"{rule}: {kind} {target!r} has no earlier IsVisible/SearchFor"
-    if leaves == 1:
-        yield "failure-path: single-leaf tree"
+                errors.append(f"{rule}: {kind} {target!r} has no earlier IsVisible/SearchFor")
+        # ponytail: other controls export no finds, add success rules if simulate supports them.
+        for child in node:
+            walk(child, found)
+        return found
+
     top = root[0][0]
+    walk(top, set())
+    yield from errors
+    if sum(not len(node) for node in root.iter()) == 1:
+        yield "failure-path: single-leaf tree"
     if top.tag not in FALLBACK or len(top) < 2 or len(top[-1]) or node_kind(top[-1]) not in ("Say", "Express"):
         yield "failure-path: top-level Fallback/ReactiveFallback must end in Say or Express"
 
@@ -152,8 +166,8 @@ def simulate(node, world, trace):
 def plan(person, n):
     assert person in PEOPLE, f"person must be one of {PEOPLE}"
     mine = load(GEN / f"{person}.json")
-    have = Counter(i["primary"] for i in mine)
-    used = Counter(i["object"] for i in mine)
+    have = Counter(i.get("primary") for i in mine)
+    used = Counter(i.get("object") for i in mine)
     batch = len(mine)  # new seed each time you have more data -> no repeated cells
     rng = random.Random(f"{person}-{batch}")
     pool = OBJECTS[PEOPLE.index(person)::len(PEOPLE)]
@@ -253,19 +267,22 @@ def check(files, only=None):
                   it["tree_xml"] = ET.tostring(canon, encoding="unicode")
                   for nd in root.iter():
                       a = nd.attrib
+                      kind = node_kind(nd)
                       if any(c in x for x in a.values() for c in "{}"):
                           errs.append(f"{tag}: unbound placeholder")
                       if "emotion" in a and a["emotion"] not in EMOTIONS:
                           errs.append(f"{tag}: bad emotion {a['emotion']}")
-                      if nd.tag == "MoveArm" and a.get("pose") not in POSES:
+                      if kind == "MoveArm" and a.get("pose") not in POSES:
                           errs.append(f"{tag}: bad pose {a.get('pose')}")
                       # the mock crushes anything held; the BT contract is empty aluminum cans only
-                      if nd.tag == "Crush" and not re.search(r"\bcans?\b", a.get("object", "").lower()):
+                      if kind == "Crush" and not re.search(r"\bcans?\b", a.get("object", "").lower()):
                           errs.append(f"{tag}: Crush only takes empty aluminum cans, not '{a.get('object')}'")
-                      if node_kind(nd) == "Say":
+                      if kind == "Say":
                           say_text = a["text"]
-                          say_texts[say_text] += 1
-                          if say_texts[say_text] > 5:
+                          unpunctuated = "".join(c for c in say_text if not unicodedata.category(c).startswith("P"))
+                          normalized = " ".join(unpunctuated.casefold().split())
+                          say_texts[normalized] += 1
+                          if say_texts[normalized] > 5:
                               errs.append(f"{tag}: say-repeat: {say_text!r} exceeds 5 uses")
                   errs.extend(f"{tag}: {error}" for error in robustness(root))
                   trace = []
