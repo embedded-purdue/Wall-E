@@ -68,7 +68,7 @@ class MockSkillsNode(Node):
     self.declare_parameter('mock_delay_s', 1.0)
     self.declare_parameter('mock_missing_objects', [''])
     self.declare_parameter('mock_failing_skills', [''])
-    self.declare_parameter('mock_known_spots', ['user', 'home'])
+    self.declare_parameter('mock_known_spots', [''])
     self.declare_parameter('mock_object_location', [1.5, 0.0, 0.0])
     self.declare_parameter('mock_crusher_safe', True)
     self.declare_parameter('location_frame', 'odom')
