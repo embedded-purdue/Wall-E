@@ -1,16 +1,19 @@
 id,request,type,difficulty,expected_tree_xml,expected_steps,expected_reply,expected_emotion,notes
 req_001,Go to the ball,task,easy,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""ball"" />
-                <SearchFor object=""ball"" />
-            </Fallback>
-            <NavigateTo target=""ball"" />
-            <Express emotion=""happy"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""ball"" />
+                    <SearchFor object=""ball"" />
+                </Fallback>
+                <NavigateTo target=""ball"" />
+                <Express emotion=""happy"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't roll over to the ball!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(ball) | search_for(ball)] -> navigate_to(ball) -> express(happy),,,
+</root>","[([is_visible(ball) | search_for(ball)] -> navigate_to(ball) -> express(happy)) | say(""Wall-E couldn't roll over to the ball!"")]",,,
 req_002,Go to the ball and grab it,task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
         <Sequence>
@@ -24,22 +27,43 @@ req_002,Go to the ball and grab it,task,medium,"<root BTCPP_format=""4"" main_tr
 </root>","[is_visible(ball) | search_for(ball, ""behind the table"")] -> navigate_to(ball)",,,Hint must be passed to SearchFor
 req_003,Look at me,task,easy,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <LookAt target=""user"" />
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""user"" />
+                    <SearchFor object=""user"" />
+                </Fallback>
+                <LookAt target=""user"" />
+            </Sequence>
+            <Say text=""Wall-E looked around but missed you!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",look_at(user),,,
+</root>","[([is_visible(user) | search_for(user)] -> look_at(user)) | say(""Wall-E looked around but missed you!"")]",,,
 req_004,Wave hello,task,easy,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <MoveArm pose=""wave"" />
-            <Say text=""Hi there!"" emotion=""happy"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <MoveArm pose=""wave"" />
+                <Say text=""Hi there!"" emotion=""happy"" />
+            </Sequence>
+            <Say text=""Oops, Wall-E couldn't wave hello!"" />
+        </Fallback>
     </BehaviorTree>
-</root>","move_arm(wave) -> say(""Hi there!"", happy)",,happy,
+</root>","[(move_arm(wave) -> say(""Hi there!"", happy)) | say(""Oops, Wall-E couldn't wave hello!"")]",,happy,
 req_005,Come here,task,easy,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <NavigateTo target=""user"" />
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""user"" />
+                    <SearchFor object=""user"" />
+                </Fallback>
+                <NavigateTo target=""user"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't find a way to you!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",navigate_to(user),,,
+</root>","[([is_visible(user) | search_for(user)] -> navigate_to(user)) | say(""Wall-E couldn't find a way to you!"")]",,,
 req_006,Go to the kitchen,task,easy,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
         <NavigateTo target=""kitchen"" />
@@ -47,130 +71,170 @@ req_006,Go to the kitchen,task,easy,"<root BTCPP_format=""4"" main_tree_to_execu
 </root>",navigate_to(kitchen),,,kitchen' must be a known spot
 req_007,Go back to your charging spot,task,easy,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-         <Sequence>
-            <Say text=""Bye"" emotion=""sad"" />
-            <Fallback>
-                <IsVisible object=""charger"" />
-                <SearchFor object=""charger""/>
-            </Fallback>
-            <NavigateTo target=""charger"" />
-         </Sequence>
+        <Fallback>
+            <Sequence>
+                <Say text=""Bye"" emotion=""sad"" />
+                <Fallback>
+                    <IsVisible object=""charger"" />
+                    <SearchFor object=""charger"" />
+                </Fallback>
+                <NavigateTo target=""charger"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't reach the charger!"" />
+        </Fallback>
     </BehaviorTree>
-</root>","Say(Bye, sad) -> [is_visible(charger) | search_for(charger)] -> navigate_to(charger)",,,Known-spot name must match the blackboard/YAML
+</root>","[(say(""Bye"", sad) -> [is_visible(charger) | search_for(charger)] -> navigate_to(charger)) | say(""Wall-E couldn't reach the charger!"")]",,,Known-spot name must match the blackboard/YAML
 req_008,Put your arm down,task,easy,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <MoveArm pose=""rest"" />
+        <Fallback>
+            <MoveArm pose=""rest"" />
+            <Say text=""Wall-E's arm won't go down!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",move_arm(rest),,,
+</root>","[move_arm(rest) | say(""Wall-E's arm won't go down!"")]",,,
 req_009,Drop it,task,easy,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Release />
+        <Fallback>
+            <Release />
+            <Say text=""Wall-E couldn't let go!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",release(),,,Assumes Wall-E is holding something; no search
+</root>","[release() | say(""Wall-E couldn't let go!"")]",,,Assumes Wall-E is holding something; no search
 req_010,Show me you're happy,task,easy,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Express emotion=""happy"" />
-            <Say text=""I'm happy!"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Express emotion=""happy"" />
+                <Say text=""I'm happy!"" />
+            </Sequence>
+            <Say text=""Oops, Wall-E's happy face got stuck!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",express(happy),,,
+</root>","[(express(happy) -> say(""I'm happy!"")) | say(""Oops, Wall-E's happy face got stuck!"")]",,,
 req_011,Say hi to everyone,task,easy,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Say text=""Hi everyone!"" emotion=""happy"" />
+        <Fallback>
+            <Say text=""Hi everyone!"" emotion=""happy"" />
+            <Say text=""Wall-E's hello got stuck!"" />
+        </Fallback>
     </BehaviorTree>
-</root>","say(""Hi everyone!"", happy)",,,
+</root>","[say(""Hi everyone!"", happy) | say(""Wall-E's hello got stuck!"")]",,,
 req_012,Look at the door,task,easy,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""door"" />
-                <SearchFor object=""door"" />
-            </Fallback>
-            <LookAt target=""door"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""door"" />
+                    <SearchFor object=""door"" />
+                </Fallback>
+                <LookAt target=""door"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't get a look at the door!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(door) | search_for(door)] -> look_at(door),,,No need to drive to the door
+</root>","[([is_visible(door) | search_for(door)] -> look_at(door)) | say(""Wall-E couldn't get a look at the door!"")]",,,No need to drive to the door
 req_013,Find my backpack,task,easy,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""backpack"" />
-                <SearchFor object=""backpack"" />
-            </Fallback>
-            <NavigateTo target=""backpack"" />
-            <Say text=""Found it!"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""backpack"" />
+                    <SearchFor object=""backpack"" />
+                </Fallback>
+                <NavigateTo target=""backpack"" />
+                <Say text=""Found it!"" />
+            </Sequence>
+            <Say text=""No sign of your backpack!"" />
+        </Fallback>
     </BehaviorTree>
-</root>","[is_visible(backpack) | search_for(backpack)] -> navigate_to(backpack) -> say(""Found it!"")",,,
+</root>","[([is_visible(backpack) | search_for(backpack)] -> navigate_to(backpack) -> say(""Found it!"")) | say(""No sign of your backpack!"")]",,,
 req_014,Look around for my keys,task,easy,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""keys"" />
-                <SearchFor object=""keys"" />
-            </Fallback>
-            <NavigateTo target=""keys"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""keys"" />
+                    <SearchFor object=""keys"" />
+                </Fallback>
+                <NavigateTo target=""keys"" />
+            </Sequence>
+            <Say text=""Wall-E looked, but no keys!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(keys) | search_for(keys)] -> navigate_to(keys),,,
+</root>","[([is_visible(keys) | search_for(keys)] -> navigate_to(keys)) | say(""Wall-E looked, but no keys!"")]",,,
 req_015,Pick up the can,task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""can"" />
-                <SearchFor object=""can"" />
-            </Fallback>
-            <NavigateTo target=""can"" />
-            <Grab object=""can"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""can"" />
+                    <SearchFor object=""can"" />
+                </Fallback>
+                <NavigateTo target=""can"" />
+                <Grab object=""can"" />
+            </Sequence>
+            <Say text=""Oops, the can slipped past Wall-E's claw!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(can) | search_for(can)] -> navigate_to(can) -> grab(can),,,
+</root>","[([is_visible(can) | search_for(can)] -> navigate_to(can) -> grab(can)) | say(""Oops, the can slipped past Wall-E's claw!"")]",,,
 req_016,Bring me the remote,task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""remote"" />
-                <SearchFor object=""remote"" />
-            </Fallback>
-            <NavigateTo target=""remote"" />
-            <Grab object=""remote"" />
-            <Fallback>
-                <IsVisible object=""user"" />
-                <SearchFor object=""user"" hint=""start_position"" />
-            </Fallback>
-            <NavigateTo target=""user"" />
-            <Release target=""user"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""remote"" />
+                    <SearchFor object=""remote"" />
+                </Fallback>
+                <NavigateTo target=""remote"" />
+                <Grab object=""remote"" />
+                <Fallback>
+                    <IsVisible object=""user"" />
+                    <SearchFor object=""user"" hint=""start_position"" />
+                </Fallback>
+                <NavigateTo target=""user"" />
+                <Release target=""user"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't bring you the remote!"" />
+        </Fallback>
     </BehaviorTree>
-</root>","[is_visible(remote) | search_for(remote)] -> navigate_to(remote) -> grab(remote) -> [is_visible(remote) | search_for(remote, ""start_position"")] -> navigate_to(user) -> release(user)",,,
+</root>","[([is_visible(remote) | search_for(remote)] -> navigate_to(remote) -> grab(remote) -> [is_visible(user) | search_for(user, ""start_position"")] -> navigate_to(user) -> release(user)) | say(""Wall-E couldn't bring you the remote!"")]",,,
 req_017,Bring me my phone,task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""phone"" />
-                <SearchFor object=""phone"" />
-            </Fallback>
-            <NavigateTo target=""phone"" />
-            <Grab object=""phone"" />
-            <NavigateTo target=""user"" />
-            <Release target=""user"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""phone"" />
+                    <SearchFor object=""phone"" />
+                </Fallback>
+                <NavigateTo target=""phone"" />
+                <Grab object=""phone"" />
+                <Fallback>
+                    <IsVisible object=""user"" />
+                    <SearchFor object=""user"" />
+                </Fallback>
+                <NavigateTo target=""user"" />
+                <Release target=""user"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't get your phone to you!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(phone) | search_for(phone)] -> navigate_to(phone) -> grab(phone) -> navigate_to(user) -> release(user),,,
+</root>","[([is_visible(phone) | search_for(phone)] -> navigate_to(phone) -> grab(phone) -> [is_visible(user) | search_for(user)] -> navigate_to(user) -> release(user)) | say(""Wall-E couldn't get your phone to you!"")]",,,
 req_018,Pick up the can and crush it,task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""can"" />
-                <SearchFor object=""can"" />
-            </Fallback>
-            <NavigateTo target=""can"" />
-            <Grab object=""can"" />
-            <Crush object=""can"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""can"" />
+                    <SearchFor object=""can"" />
+                </Fallback>
+                <NavigateTo target=""can"" />
+                <Grab object=""can"" />
+                <Crush object=""can"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't crush that can!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(can) | search_for(can)] -> navigate_to(can) -> grab(can) -> crush(can),,,
+</root>","[([is_visible(can) | search_for(can)] -> navigate_to(can) -> grab(can) -> crush(can)) | say(""Wall-E couldn't crush that can!"")]",,,
 req_019,Crush the can I'm holding,task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
         <Crush object=""can"" />
@@ -178,100 +242,132 @@ req_019,Crush the can I'm holding,task,medium,"<root BTCPP_format=""4"" main_tre
 </root>",navigate_to(user) -> grab(can) -> crush(can),,,"Can is in the user's hand, so no search"
 req_020,Can you find the red ball under the chair?,task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""red ball"" />
-                <SearchFor object=""red ball"" hint=""under the chair"" />
-            </Fallback>
-            <NavigateTo target=""red ball"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""red ball"" />
+                    <SearchFor object=""red ball"" hint=""under the chair"" />
+                </Fallback>
+                <NavigateTo target=""red ball"" />
+            </Sequence>
+            <Say text=""No luck with the red ball under the chair!"" />
+        </Fallback>
     </BehaviorTree>
-</root>","[is_visible(red ball) | search_for(red ball, ""under the chair"")] -> navigate_to(red ball)",,,Phrased as a question but is a request
+</root>","[([is_visible(red ball) | search_for(red ball, ""under the chair"")] -> navigate_to(red ball)) | say(""No luck with the red ball under the chair!"")]",,,Phrased as a question but is a request
 req_021,Find the can on the left side of the desk,task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""can"" />
-                <SearchFor object=""can"" hint=""left side of the desk"" />
-            </Fallback>
-            <NavigateTo target=""can"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""can"" />
+                    <SearchFor object=""can"" hint=""left side of the desk"" />
+                </Fallback>
+                <NavigateTo target=""can"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't find the can by the desk!"" />
+        </Fallback>
     </BehaviorTree>
-</root>","[is_visible(can) | search_for(can, ""left side of the desk"")] -> navigate_to(can)",,,
+</root>","[([is_visible(can) | search_for(can, ""left side of the desk"")] -> navigate_to(can)) | say(""Wall-E couldn't find the can by the desk!"")]",,,
 req_022,Go find the ball in the other room,task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""ball"" />
-                <SearchFor object=""ball"" hint=""in the other room"" />
-            </Fallback>
-            <NavigateTo target=""ball"" />
-            <Say text=""Found it!"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""ball"" />
+                    <SearchFor object=""ball"" hint=""in the other room"" />
+                </Fallback>
+                <NavigateTo target=""ball"" />
+                <Say text=""Found it!"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't track down the ball!"" />
+        </Fallback>
     </BehaviorTree>
-</root>","[is_visible(ball) | search_for(ball, ""in the other room"")] -> navigate_to(ball)",,,
+</root>","[([is_visible(ball) | search_for(ball, ""in the other room"")] -> navigate_to(ball) -> say(""Found it!"")) | say(""Wall-E couldn't track down the ball!"")]",,,
 req_023,Find the can and look surprised,task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""can"" />
-                <SearchFor object=""can"" />
-            </Fallback>
-            <NavigateTo target=""can"" />
-            <Express emotion=""surprised"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""can"" />
+                    <SearchFor object=""can"" />
+                </Fallback>
+                <NavigateTo target=""can"" />
+                <Express emotion=""surprised"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't finish the can search!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(can) | search_for(can)] -> navigate_to(can) -> express(surprised),,,
+</root>","[([is_visible(can) | search_for(can)] -> navigate_to(can) -> express(surprised)) | say(""Wall-E couldn't finish the can search!"")]",,,
 req_024,"Grab the bottle, then come back to me",task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""bottle"" />
-                <SearchFor object=""bottle"" />
-            </Fallback>
-            <NavigateTo target=""bottle"" />
-            <Grab object=""bottle"" />
-            <NavigateTo target=""user"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""bottle"" />
+                    <SearchFor object=""bottle"" />
+                </Fallback>
+                <NavigateTo target=""bottle"" />
+                <Grab object=""bottle"" />
+                <Fallback>
+                    <IsVisible object=""user"" />
+                    <SearchFor object=""user"" />
+                </Fallback>
+                <NavigateTo target=""user"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't get the bottle back to you!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(bottle) | search_for(bottle)] -> navigate_to(bottle) -> grab(bottle) -> navigate_to(user),,,No Release: user didn't ask for it
+</root>","[([is_visible(bottle) | search_for(bottle)] -> navigate_to(bottle) -> grab(bottle) -> [is_visible(user) | search_for(user)] -> navigate_to(user)) | say(""Wall-E couldn't get the bottle back to you!"")]",,,No Release: user didn't ask for it
 req_025,Wave goodbye and go to your charger,task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <MoveArm pose=""wave"" />
-            <Say text=""Bye!"" emotion=""sad"" />
-            <Fallback>
-                <IsVisible object=""charger"" />
-                <SearchFor object=""charger"" />
-            </Fallback>
-            <NavigateTo target=""charger"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <MoveArm pose=""wave"" />
+                <Say text=""Bye!"" emotion=""sad"" />
+                <Fallback>
+                    <IsVisible object=""charger"" />
+                    <SearchFor object=""charger"" />
+                </Fallback>
+                <NavigateTo target=""charger"" />
+            </Sequence>
+            <Say text=""Wall-E got held up on the way to the charger!"" />
+        </Fallback>
     </BehaviorTree>
-</root>","move_arm(wave) -> say(""Bye!"", sad) -> [is_visible(charger) | search_for(charger)] -> navigate_to(charger)",,,Say is optional
+</root>","[(move_arm(wave) -> say(""Bye!"", sad) -> [is_visible(charger) | search_for(charger)] -> navigate_to(charger)) | say(""Wall-E got held up on the way to the charger!"")]",,,Say is optional
 req_026,Wave at the person by the window,task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""person"" />
-                <SearchFor object=""person"" hint=""by the window"" />
-            </Fallback>
-            <LookAt target=""person"" />
-            <MoveArm pose=""wave"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""person"" />
+                    <SearchFor object=""person"" hint=""by the window"" />
+                </Fallback>
+                <LookAt target=""person"" />
+                <MoveArm pose=""wave"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't wave to the person by the window!"" />
+        </Fallback>
     </BehaviorTree>
-</root>","[is_visible(person) | search_for(person, ""by the window"")] -> look_at(person) -> move_arm(wave)",,,
+</root>","[([is_visible(person) | search_for(person, ""by the window"")] -> look_at(person) -> move_arm(wave)) | say(""Wall-E couldn't wave to the person by the window!"")]",,,
 req_027,"Look at the ball, then look at me",task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""ball"" />
-                <SearchFor object=""ball"" />
-            </Fallback>
-            <LookAt target=""ball"" />
-            <LookAt target=""user"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""ball"" />
+                    <SearchFor object=""ball"" />
+                </Fallback>
+                <LookAt target=""ball"" />
+                <Fallback>
+                    <IsVisible object=""user"" />
+                    <SearchFor object=""user"" />
+                </Fallback>
+                <LookAt target=""user"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't get both looks in!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(ball) | search_for(ball)] -> look_at(ball) -> look_at(user),,,
+</root>","[([is_visible(ball) | search_for(ball)] -> look_at(ball) -> [is_visible(user) | search_for(user)] -> look_at(user)) | say(""Wall-E couldn't get both looks in!"")]",,,
 req_028,Point at the lamp,task,medium,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
         <Sequence>
@@ -299,40 +395,46 @@ req_029,Pick up the trash on the floor and crush it,task,medium,"<root BTCPP_for
 </root>","[is_visible(trash) | search_for(trash, ""on the floor"")] -> navigate_to(trash) -> grab(trash) -> crush(trash)",,,trash' is vague but acceptable as a search term
 req_030,Put the cup on the table,task,hard,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""cup"" />
-                <SearchFor object=""cup"" />
-            </Fallback>
-            <NavigateTo target=""cup"" />
-            <Grab object=""cup"" />
-            <Fallback>
-                <IsVisible object=""table"" />
-                <SearchFor object=""table"" />
-            </Fallback>
-            <NavigateTo target=""table"" />
-            <Release target=""table"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""cup"" />
+                    <SearchFor object=""cup"" />
+                </Fallback>
+                <NavigateTo target=""cup"" />
+                <Grab object=""cup"" />
+                <Fallback>
+                    <IsVisible object=""table"" />
+                    <SearchFor object=""table"" />
+                </Fallback>
+                <NavigateTo target=""table"" />
+                <Release target=""table"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't set the cup on the table!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(cup) | search_for(cup)] -> navigate_to(cup) -> grab(cup) -> [is_visible(table) | search_for(table)] -> navigate_to(table) -> release(table),,,
+</root>","[([is_visible(cup) | search_for(cup)] -> navigate_to(cup) -> grab(cup) -> [is_visible(table) | search_for(table)] -> navigate_to(table) -> release(table)) | say(""Wall-E couldn't set the cup on the table!"")]",,,
 req_031,Bring the ball to the box,task,hard,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""ball"" />
-                <SearchFor object=""ball"" />
-            </Fallback>
-            <NavigateTo target=""ball"" />
-            <Grab object=""ball"" />
-            <Fallback>
-                <IsVisible object=""box"" />
-                <SearchFor object=""box"" />
-            </Fallback>
-            <NavigateTo target=""box"" />
-            <Release target=""box"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""ball"" />
+                    <SearchFor object=""ball"" />
+                </Fallback>
+                <NavigateTo target=""ball"" />
+                <Grab object=""ball"" />
+                <Fallback>
+                    <IsVisible object=""box"" />
+                    <SearchFor object=""box"" />
+                </Fallback>
+                <NavigateTo target=""box"" />
+                <Release target=""box"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't get the ball to the box!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(ball) | search_for(ball)] -> navigate_to(ball) -> grab(ball) -> [is_visible(box) | search_for(box)] -> navigate_to(box) -> release(box),,,
+</root>","[([is_visible(ball) | search_for(ball)] -> navigate_to(ball) -> grab(ball) -> [is_visible(box) | search_for(box)] -> navigate_to(box) -> release(box)) | say(""Wall-E couldn't get the ball to the box!"")]",,,
 req_032,Find the cup and take it to the kitchen,task,hard,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
         <Sequence>
@@ -349,22 +451,25 @@ req_032,Find the cup and take it to the kitchen,task,hard,"<root BTCPP_format=""
 </root>",[is_visible(cup) | search_for(cup)] -> navigate_to(cup) -> grab(cup) -> navigate_to(kitchen) -> release(kitchen),,,
 req_033,Find the shoe next to the couch and bring it to the door,task,hard,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""shoe"" />
-                <SearchFor object=""shoe"" hint=""next to the couch"" />
-            </Fallback>
-            <NavigateTo target=""shoe"" />
-            <Grab object=""shoe"" />
-            <Fallback>
-                <IsVisible object=""door"" />
-                <SearchFor object=""door"" />
-            </Fallback>
-            <NavigateTo target=""door"" />
-            <Release target=""door"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""shoe"" />
+                    <SearchFor object=""shoe"" hint=""next to the couch"" />
+                </Fallback>
+                <NavigateTo target=""shoe"" />
+                <Grab object=""shoe"" />
+                <Fallback>
+                    <IsVisible object=""door"" />
+                    <SearchFor object=""door"" />
+                </Fallback>
+                <NavigateTo target=""door"" />
+                <Release target=""door"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't get the shoe to the door!"" />
+        </Fallback>
     </BehaviorTree>
-</root>","[is_visible(shoe) | search_for(shoe, ""next to the couch"")] -> navigate_to(shoe) -> grab(shoe) -> [is_visible(door) | search_for(door)] -> navigate_to(door) -> release(door)",,,
+</root>","[([is_visible(shoe) | search_for(shoe, ""next to the couch"")] -> navigate_to(shoe) -> grab(shoe) -> [is_visible(door) | search_for(door)] -> navigate_to(door) -> release(door)) | say(""Wall-E couldn't get the shoe to the door!"")]",,,
 req_034,"Find the bottle, crush it, and tell me when you're done",task,hard,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
         <Sequence>
@@ -381,29 +486,47 @@ req_034,"Find the bottle, crush it, and tell me when you're done",task,hard,"<ro
 </root>","[is_visible(bottle) | search_for(bottle)] -> navigate_to(bottle) -> grab(bottle) -> crush(bottle) -> say(""All done!"", happy)",,,
 req_035,"Go to the table, then the door, then come back to me",task,hard,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <NavigateTo target=""table"" />
-            <NavigateTo target=""door"" />
-            <NavigateTo target=""user"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""table"" />
+                    <SearchFor object=""table"" />
+                </Fallback>
+                <NavigateTo target=""table"" />
+                <Fallback>
+                    <IsVisible object=""door"" />
+                    <SearchFor object=""door"" />
+                </Fallback>
+                <NavigateTo target=""door"" />
+                <Fallback>
+                    <IsVisible object=""user"" />
+                    <SearchFor object=""user"" />
+                </Fallback>
+                <NavigateTo target=""user"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't make all the stops!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",navigate_to(table) -> navigate_to(door) -> navigate_to(user),,,table/door may need SearchFor first if they aren't known spots
+</root>","[([is_visible(table) | search_for(table)] -> navigate_to(table) -> [is_visible(door) | search_for(door)] -> navigate_to(door) -> [is_visible(user) | search_for(user)] -> navigate_to(user)) | say(""Wall-E couldn't make all the stops!"")]",,,table/door may need SearchFor first if they aren't known spots
 req_036,Find the ball and the cup,task,hard,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""ball"" />
-                <SearchFor object=""ball"" />
-            </Fallback>
-            <NavigateTo target=""ball"" />
-            <Fallback>
-                <IsVisible object=""cup"" />
-                <SearchFor object=""cup"" />
-            </Fallback>
-            <NavigateTo target=""cup"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""ball"" />
+                    <SearchFor object=""ball"" />
+                </Fallback>
+                <NavigateTo target=""ball"" />
+                <Fallback>
+                    <IsVisible object=""cup"" />
+                    <SearchFor object=""cup"" />
+                </Fallback>
+                <NavigateTo target=""cup"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't find both the ball and the cup!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(ball) | search_for(ball)] -> navigate_to(ball) -> [is_visible(cup) | search_for(cup)] -> navigate_to(cup),,,Two targets in sequence
+</root>","[([is_visible(ball) | search_for(ball)] -> navigate_to(ball) -> [is_visible(cup) | search_for(cup)] -> navigate_to(cup)) | say(""Wall-E couldn't find both the ball and the cup!"")]",,,Two targets in sequence
 req_037,Find the remote and show it to me,task,hard,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
         <Sequence>
@@ -451,15 +574,18 @@ req_039,"Find the ball, and if you can't, tell me",task,tricky,"<root BTCPP_form
 </root>","[([is_visible(ball) | search_for(ball)] -> navigate_to(ball)) | say(""I couldn't find it."", sad)]",,,Explicit failure branch
 req_040,Find the ball but don't pick it up,task,tricky,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""ball"" />
-                <SearchFor object=""ball"" />
-            </Fallback>
-            <NavigateTo target=""ball"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""ball"" />
+                    <SearchFor object=""ball"" />
+                </Fallback>
+                <NavigateTo target=""ball"" />
+            </Sequence>
+            <Say text=""Wall-E looked all around. No ball!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(ball) | search_for(ball)] -> navigate_to(ball),,,Negation: tree must not contain Grab
+</root>","[([is_visible(ball) | search_for(ball)] -> navigate_to(ball)) | say(""Wall-E looked all around. No ball!"")]",,,Negation: tree must not contain Grab
 req_041,"Don't move, just look at the ball",task,tricky,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
         <Fallback>
@@ -473,16 +599,19 @@ req_041,"Don't move, just look at the ball",task,tricky,"<root BTCPP_format=""4"
 </root>","[(is_visible(ball) -> look_at(ball)) | say(""I can't see it from here."", confused)]",,,"No SearchFor or NavigateTo, since both move the robot"
 req_042,"Pick up the blue cup, not the red one",task,tricky,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <Fallback>
-                <IsVisible object=""blue cup"" />
-                <SearchFor object=""blue cup"" />
-            </Fallback>
-            <NavigateTo target=""blue cup"" />
-            <Grab object=""blue cup"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object=""blue cup"" />
+                    <SearchFor object=""blue cup"" />
+                </Fallback>
+                <NavigateTo target=""blue cup"" />
+                <Grab object=""blue cup"" />
+            </Sequence>
+            <Say text=""Wall-E couldn't pick up the blue cup!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",[is_visible(blue cup) | search_for(blue cup)] -> navigate_to(blue cup) -> grab(blue cup),,,Negation: 'red cup' must not appear
+</root>","[([is_visible(blue cup) | search_for(blue cup)] -> navigate_to(blue cup) -> grab(blue cup)) | say(""Wall-E couldn't pick up the blue cup!"")]",,,Negation: 'red cup' must not appear
 req_043,Is the ball in front of you?,task,tricky,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
         <Fallback>
@@ -498,13 +627,17 @@ req_044,Are you at the door yet?,task,tricky,"<root BTCPP_format=""4"" main_tree
     <BehaviorTree ID=""MainTree"">
         <Fallback>
             <Sequence>
+                <Fallback>
+                    <IsVisible object=""door"" />
+                    <SearchFor object=""door"" />
+                </Fallback>
                 <IsAt target=""door"" />
                 <Say text=""Yes!"" emotion=""happy"" />
             </Sequence>
             <Say text=""Not yet!"" emotion=""curious"" />
         </Fallback>
     </BehaviorTree>
-</root>","[(is_at(door) -> say(""Yes!"", happy)) | say(""Not yet!"", curious)]",,,
+</root>","[([is_visible(door) | search_for(door)] -> is_at(door) -> say(""Yes!"", happy)) | say(""Not yet!"", curious)]",,,
 req_045,Check if the ball is still behind the table,task,tricky,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
         <Fallback>
@@ -518,21 +651,24 @@ req_045,Check if the ball is still behind the table,task,tricky,"<root BTCPP_for
 </root>","[(search_for(ball, ""behind the table"") -> say(""It's still there!"", happy)) | say(""It's gone!"", surprised)]",,,
 req_046,Crush every can you find,task,tricky,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Sequence>
-            <ForceSuccess>
-                <KeepRunningUntilFailure>
-                    <Sequence>
-                        <SearchFor object=""can"" />
-                        <NavigateTo target=""can"" />
-                        <Grab object=""can"" />
-                        <Crush object=""can"" />
-                    </Sequence>
-                </KeepRunningUntilFailure>
-            </ForceSuccess>
-            <Say text=""All clean!"" emotion=""happy"" />
-        </Sequence>
+        <Fallback>
+            <Sequence>
+                <ForceSuccess>
+                    <KeepRunningUntilFailure>
+                        <Sequence>
+                            <SearchFor object=""can"" />
+                            <NavigateTo target=""can"" />
+                            <Grab object=""can"" />
+                            <Crush object=""can"" />
+                        </Sequence>
+                    </KeepRunningUntilFailure>
+                </ForceSuccess>
+                <Say text=""All clean!"" emotion=""happy"" />
+            </Sequence>
+            <Say text=""Wall-E had trouble finishing the can cleanup!"" />
+        </Fallback>
     </BehaviorTree>
-</root>","ForceSuccess(){ KeepRunningUntilFailure(){ search_for(can) -> navigate_to(can) -> grab(can) -> crush(can) } } -> say(""All clean!"", happy)",,,Loops until SearchFor fails. SearchFor must not return a can already crushed
+</root>","[(ForceSuccess(){ KeepRunningUntilFailure(){ search_for(can) -> navigate_to(can) -> grab(can) -> crush(can) } } -> say(""All clean!"", happy)) | say(""Wall-E had trouble finishing the can cleanup!"")]",,,Loops until SearchFor fails. SearchFor must not return a can already crushed
 req_047,Put the remote back where you found it,task,tricky,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
         <Sequence>
@@ -548,9 +684,12 @@ req_048,Give me a high five,task,tricky,"<root BTCPP_format=""4"" main_tree_to_e
 </root>",move_arm(high_five),,,Valid only if 'high_five' is a named pose; otherwise expect cannot_do
 req_049,Nod if you understand,task,tricky,"<root BTCPP_format=""4"" main_tree_to_execute=""MainTree"">
     <BehaviorTree ID=""MainTree"">
-        <Express emotion=""happy"" />
+        <Fallback>
+            <Express emotion=""happy"" />
+            <Say text=""Oops, Wall-E couldn't do the head tilt!"" />
+        </Fallback>
     </BehaviorTree>
-</root>",express(happy),,,No nod skill; Express covers head tilts
+</root>","[express(happy) | say(""Oops, Wall-E couldn't do the head tilt!"")]",,,No nod skill; Express covers head tilts
 req_050,Stop,task,tricky,,,,,No new tree: cancel the running tree. Interrupt handled outside tree generation; flag for BT team
 req_051,Make me a sandwich,cannot_do,easy,,,In-character decline,sad,
 req_052,Turn on the lights,cannot_do,easy,,,In-character decline,sad,

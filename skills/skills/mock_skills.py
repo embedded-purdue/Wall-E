@@ -73,7 +73,7 @@ class MockConfig:
     failing_skills: Set[str] = field(
         default_factory=set
     )  # always fail with MOCK_FAILURE
-    known_spots: Set[str] = field(default_factory=lambda: {"user", "home"})
+    known_spots: Set[str] = field(default_factory=set)
     object_location: Tuple[float, float, float] = (
         1.5,
         0.0,
