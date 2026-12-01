@@ -31,10 +31,10 @@ Python needs `pyyaml` (`pip install pyyaml`). `T=.claude/skills/generate-tree-da
 | `pose_only`, `express_only` | Wrap the action as `Fallback(<act>, Say "<in-character failure>")` |
 | `go_to_user_or_home` | Use `Fallback(Sequence(Fallback(IsVisible x, SearchFor x), NavigateTo x), Say "<in-character failure>")` for `x` = user or home |
 | `look_at_user` | Use `Fallback(Sequence(Fallback(IsVisible user, SearchFor user), LookAt user), Say "<in-character failure>")` |
-| `*_if_visible` | Use `Fallback(Sequence(IsVisible, act), Say "I don't see ...")`, with no search |
+| `*_if_visible` | Use `Fallback(Sequence(IsVisible, act), Say "<in-character failure>")`, with no search |
 | `grab_place_at_object` | Search for the cell's `place` and NavigateTo it, then `Release target=<place>` |
 | `grab_drop_at_home` | Find home, `NavigateTo home`, then `Release target="home"` |
-| `report_if_at` | Find home or user before using `IsAt` on that target |
+| `report_if_at` | Gate `IsAt x` with `IsVisible x` in the top-level `Fallback`'s main `Sequence`. Keep any definite yes/no response inside that sequence. The outer `Say` answers that Wall-E can't confirm when `x` is out of sight. Omit `SearchFor` for observation-only questions. |
 
 - Optional cell keys:
   - `hint`: put a location in the request and pass it as `SearchFor hint="..."`.
@@ -57,14 +57,15 @@ Requests Wall-E can't or shouldn't do (too big, unsafe, no matching skill), matc
   - Emotions and poses come from `skills/skills/mock_skills.py` (`EMOTIONS`, `NAMED_POSES`), so they always match the skills team.
   - The `crush_drop` pose only appears inside a crush.
 - **Location checks.** A target must have been found by `IsVisible` or `SearchFor` on every path that reaches a step using its location. Sequences carry finds forward, and a fallback guarantees a find only if every branch does. `Inverter`, `ForceSuccess`, and `ForceFailure` pass no new finds to later steps. Use `Fallback(IsVisible, SearchFor)` when the robot should search if the target is out of view.
+  - Use exactly the same literal for the find and the step that uses its location. Case and surrounding whitespace are part of the blackboard key.
   - `find-first` covers `NavigateTo`, `LookAt`, and `Grab`, including targets named `user`.
   - `find-first-home/isat` covers those same actions when targeting `home`, and every `IsAt` target.
-- **`failure-path`.** A tree needs more than one leaf. Its top-level node must be a `Fallback` or `ReactiveFallback` wrapping the main task, with a `Say` or `Express` leaf as its last child. Use an in-character response appropriate to the failure.
+- **`failure-path`.** A tree needs more than one leaf. Its top-level node must be a `Fallback` or `ReactiveFallback` wrapping the main task, with a `Say` or `Express` leaf as its last child. Have the outer `Say` describe the unfinished task in character without guessing which step failed.
 - **`say-repeat`.** Use any `Say` text at most five times across all generated files, ignoring case, punctuation, and extra whitespace.
 - **Every tree must succeed on the mocks.** `check` runs it on `skills/skills/mock_skills.py` from an empty-handed start, with nothing visible. A failed step is an error even if the failure response succeeds. `IsVisible` and `IsAt` may return false:
   - Grab only after NavigateTo the same object.
   - Release and Crush only while holding something.
-  - Crush only empty aluminum drink cans.
+  - Use an exact, case-sensitive `CRUSHABLE` literal for every `Crush` object. This list contains the approved empty aluminum drink-can names.
 - **No pure chat.** "Tell me a joke", "goodnight" and "thank you" are `conversation` in the test set and get no tree. Say is only ever part of a physical or perceptual task.
 - **Nothing outside the skills.** No stop/cancel (there's no Stop node), no named rooms (kitchen, hallway), no big or unsafe objects.
 

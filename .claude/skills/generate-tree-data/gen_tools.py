@@ -105,9 +105,9 @@ def robustness(root):
         if kind in PASSTHROUGH:
             return walk(node[0], found)
         if kind in ("SearchFor", "IsVisible"):
-            return found | {node.get("object", "").strip().lower()}
+            return found | {node.get("object", "")}
         if kind in ("NavigateTo", "LookAt", "Grab", "IsAt"):
-            target = node.get("object" if kind == "Grab" else "target", "").strip().lower()
+            target = node.get("object" if kind == "Grab" else "target", "")
             if target not in found:
                 rule = "find-first-home/isat" if target == "home" or kind == "IsAt" else "find-first"
                 errors.append(f"{rule}: {kind} {target!r} has no earlier IsVisible/SearchFor")
@@ -156,7 +156,8 @@ def simulate(node, world, trace):
     skill = re.sub(r"(?<!^)(?=[A-Z])", "_", tag).lower()
     if skill == "move_arm":
         goal = {"pose_name": goal.get("pose", "")}
-    if skill in ("navigate_to", "look_at", "grab", "release", "is_at"):  # BT leaf passes <name>.location if found
+    # ponytail: the mock uses normalized visibility, while robustness checks literal blackboard keys.
+    if skill in ("navigate_to", "look_at", "grab", "release", "is_at"):
         goal["has_location"] = (goal.get("target") or goal.get("object", "")).strip().lower() in world.visible
     out = world.run(skill, **goal)
     trace.append(f"{tag}{'' if out.success else '!' + (out.reason or 'false')}")
@@ -275,7 +276,7 @@ def check(files, only=None):
                       if kind == "MoveArm" and a.get("pose") not in POSES:
                           errs.append(f"{tag}: bad pose {a.get('pose')}")
                       # the mock crushes anything held; the BT contract is empty aluminum cans only
-                      if kind == "Crush" and not re.search(r"\bcans?\b", a.get("object", "").lower()):
+                      if kind == "Crush" and a.get("object") not in CRUSHABLE:
                           errs.append(f"{tag}: Crush only takes empty aluminum cans, not '{a.get('object')}'")
                       if kind == "Say":
                           say_text = a["text"]
