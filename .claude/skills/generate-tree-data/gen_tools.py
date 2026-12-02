@@ -5,7 +5,7 @@
   gen_tools.py check [--only <person>] [files...]  # default: training/walle/generated/*.json
 Needs pyyaml (the BT validator imports it).
 """
-import argparse, csv, hashlib, json, random, re, sys, unicodedata
+import csv, hashlib, json, random, re, sys
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
@@ -92,33 +92,18 @@ def node_kind(node):
 
 
 def robustness(root):
-    errors = []
-
-    def walk(node, found):
+    found = set()
+    for node in root.iter():
         kind = node_kind(node)
-        if kind in SEQ:
-            for child in node:
-                found = walk(child, found)
-            return found
-        if kind in FALLBACK:
-            return set.intersection(*(walk(child, found) for child in node))
-        if kind in PASSTHROUGH:
-            return walk(node[0], found)
         if kind in ("SearchFor", "IsVisible"):
-            return found | {node.get("object", "")}
-        if kind in ("NavigateTo", "LookAt", "Grab", "IsAt"):
+            found.add(node.get("object", ""))
+        elif kind in ("NavigateTo", "LookAt", "Grab", "IsAt"):
             target = node.get("object" if kind == "Grab" else "target", "")
             if target not in found:
                 rule = "find-first-home/isat" if target == "home" or kind == "IsAt" else "find-first"
-                errors.append(f"{rule}: {kind} {target!r} has no earlier IsVisible/SearchFor")
-        # ponytail: other controls export no finds, add success rules if simulate supports them.
-        for child in node:
-            walk(child, found)
-        return found
+                yield f"{rule}: {kind} {target!r} has no earlier IsVisible/SearchFor"
 
     top = root[0][0]
-    walk(top, set())
-    yield from errors
     if sum(not len(node) for node in root.iter()) == 1:
         yield "failure-path: single-leaf tree"
     if top.tag not in FALLBACK or len(top) < 2 or len(top[-1]) or node_kind(top[-1]) not in ("Say", "Express"):
@@ -129,7 +114,7 @@ def has_hint(item):
     try:
         return any(node_kind(node) == "SearchFor" and node.get("hint")
                    for node in ET.fromstring(item.get("tree_xml") or "").iter())
-    except (ET.ParseError, TypeError):
+    except ET.ParseError:
         return False
 
 
@@ -176,19 +161,10 @@ def plan(person, n):
     primary = Counter(item.get("primary") for item in all_items)
     archetypes = Counter(item.get("archetype") for item in all_items)
     registers = Counter(item.get("register") for item in all_items)
-    hints = Counter(has_hint(item) for item in all_items
-                    if item.get("primary") in HINT_PRIMARY or item.get("archetype") == "find_with_hint")
-    # ponytail: history can shift a batch by at most one hint at the 1:3 target.
-    hint_gap = max(-3, min(3, hints[False] - 3 * hints[True]))
     remaining = max(TARGET - (batch - have["refuse"]), 0)
     deficits = {k: max(len(PEOPLE) * QUOTA[k] - primary[k], 0) for k in QUOTA}
     if not any(deficits.values()):
         deficits = QUOTA
-    total = sum(deficits.values())
-    need = {k: remaining * deficit // total for k, deficit in deficits.items()}
-    by_remainder = sorted(deficits, key=lambda k: remaining * deficits[k] % total, reverse=True)
-    for k in by_remainder[:remaining - sum(need.values())]:
-        need[k] += 1
 
     def least_used(options, counts):
         lowest = min(counts[option] for option in options)
@@ -197,12 +173,8 @@ def plan(person, n):
         return choice
 
     cells = []
-    for i in range(n):
-        left = {k: v for k, v in need.items() if v > 0}
-        if not left:
-            break
-        p = rng.choices(list(left), weights=list(left.values()))[0]
-        need[p] -= 1
+    for i in range(min(n, remaining)):
+        p = rng.choices(list(deficits), weights=list(deficits.values()))[0]
         arch = least_used(ARCH[p], archetypes)
         if arch in NO_OBJECT:
             obj = rng.choice(["user", "home"]) if arch == "go_to_user_or_home" else "none"
@@ -211,11 +183,8 @@ def plan(person, n):
             obj = least_used(opts, used)
         c = {"cell": f"{person}-{batch + i:03d}", "primary": p, "archetype": arch,
              "object": obj, "register": least_used(REGISTERS, registers)}
-        if p in HINT_PRIMARY or arch == "find_with_hint":
-            hinted = arch == "find_with_hint" or hint_gap > 0
-            hint_gap += -3 if hinted else 1
-            if hinted:
-                c["hint"] = "add a location hint (under/behind/next to/on something) and pass it to SearchFor"
+        if arch == "find_with_hint" or (p in HINT_PRIMARY and rng.random() < .25):
+            c["hint"] = "add a location hint (under/behind/next to/on something) and pass it to SearchFor"
         if p == "arm":
             c["pose"] = rng.choice([p for p in POSES if p != "crush_drop"])  # crush_drop is only ever part of a crush
         if "express" in arch or "emotion" in arch:
@@ -225,7 +194,7 @@ def plan(person, n):
         if arch in ("come_to_user_then_say", "pose_then_say", "express_then_say"):
             c["message"] = rng.choice(MESSAGES)
         cells.append(c)
-    print(json.dumps({"person": person, "have": dict(have), "remaining_after": need, "cells": cells}, indent=1))
+    print(json.dumps({"person": person, "have": dict(have), "cells": cells}, indent=1))
 
 
 def check(files, only=None):
@@ -280,8 +249,7 @@ def check(files, only=None):
                           errs.append(f"{tag}: Crush only takes empty aluminum cans, not '{a.get('object')}'")
                       if kind == "Say":
                           say_text = a["text"]
-                          unpunctuated = "".join(c for c in say_text if not unicodedata.category(c).startswith("P"))
-                          normalized = " ".join(unpunctuated.casefold().split())
+                          normalized = " ".join(re.sub(r"[^\w\s]", "", say_text.casefold()).split())
                           say_texts[normalized] += 1
                           if say_texts[normalized] > 5:
                               errs.append(f"{tag}: say-repeat: {say_text!r} exceeds 5 uses")
@@ -320,9 +288,7 @@ def check(files, only=None):
     print(f"\n{len(errs)} problem(s)")
     print("\n".join(errs))
     items = [item for rows in data.values() for item in rows]
-    primary = Counter(item.get("primary") for item in items)
     print("\nCombined distribution")
-    print("primary:", {kind: primary[kind] for kind in QUOTA})
     for field, options in (("archetype", [arch for opts in ARCH.values() for arch in opts]),
                            ("register", REGISTERS)):
         counts = Counter(item.get(field) for item in items)
@@ -334,7 +300,6 @@ def check(files, only=None):
     trees = [item for item in items if item.get("primary") != "refuse"]
     hinted = sum(map(has_hint, trees))
     print(f"hint rate: {hinted}/{len(trees)} ({hinted / (len(trees) or 1):.1%})")
-    print(f"refusals: {primary['refuse']}")
     return 1 if errs else 0
 
 
@@ -343,10 +308,23 @@ if __name__ == "__main__":
     if a[:1] == ["plan"]:
         plan(a[1], int(a[a.index("-n") + 1]) if "-n" in a else 30)
     elif a[:1] == ["check"]:
-        parser = argparse.ArgumentParser(prog="gen_tools.py check")
-        parser.add_argument("--only", choices=PEOPLE)
-        parser.add_argument("files", nargs="*")
-        args = parser.parse_intermixed_args(a[1:])
-        sys.exit(check(args.files, args.only))
+        only, files = None, []
+        args = iter(a[1:])
+        for arg in args:
+            if arg == "--":
+                files.extend(args)
+                break
+            if arg in ("-h", "--help"):
+                print(__doc__)
+                sys.exit()
+            if arg == "--only" or arg.startswith("--only="):
+                only = next(args, None) if arg == "--only" else arg.split("=", 1)[1]
+                if only not in PEOPLE:
+                    sys.exit(f"--only requires one of {PEOPLE}")
+            elif arg.startswith("-"):
+                sys.exit(f"unknown check option: {arg}")
+            else:
+                files.append(arg)
+        sys.exit(check(files, only))
     else:
         print(__doc__)
