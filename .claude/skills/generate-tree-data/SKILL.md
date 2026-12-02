@@ -56,8 +56,7 @@ Requests Wall-E can't or shouldn't do (too big, unsafe, no matching skill), matc
   - Use literal names (`object="ball"`), never `{placeholders}`.
   - Emotions and poses come from `skills/skills/mock_skills.py` (`EMOTIONS`, `NAMED_POSES`), so they always match the skills team.
   - The `crush_drop` pose only appears inside a crush.
-- **Location checks.** A target must have been found by `IsVisible` or `SearchFor` on every path that reaches a step using its location. Sequences carry finds forward, and a fallback guarantees a find only if every branch does. `Inverter`, `ForceSuccess`, and `ForceFailure` pass no new finds to later steps. Use `Fallback(IsVisible, SearchFor)` when the robot should search if the target is out of view.
-  - Use exactly the same literal for the find and the step that uses its location. Case and surrounding whitespace are part of the blackboard key.
+- **Location checks.** Find a target with `IsVisible` or `SearchFor` before any step that uses its location. Use the same exact literal, including case and whitespace. Use `Fallback(IsVisible, SearchFor)` when the robot should search if the target is out of view.
   - `find-first` covers `NavigateTo`, `LookAt`, and `Grab`, including targets named `user`.
   - `find-first-home/isat` covers those same actions when targeting `home`, and every `IsAt` target.
 - **`failure-path`.** A tree needs more than one leaf. Its top-level node must be a `Fallback` or `ReactiveFallback` wrapping the main task, with a `Say` or `Express` leaf as its last child. Have the outer `Say` describe the unfinished task in character without guessing which step failed.
@@ -70,10 +69,10 @@ Requests Wall-E can't or shouldn't do (too big, unsafe, no matching skill), matc
 - **Nothing outside the skills.** No stop/cancel (there's no Stop node), no named rooms (kitchen, hallway), no big or unsafe objects.
 
 ## How the diversity works
-- **Quotas per primary action.** `plan` subtracts the counts in all generated files from the combined team quotas and scales the remaining deficits to the person's open slots. Refusals are extra and are never planned.
+- **Quotas per primary action.** `plan` weights each primary by its remaining team quota across all generated files and fills up to the person's open slots. If all team quotas are met, it uses the original quota weights. Refusals are extra and are never planned.
 - **Disjoint object pools.** Each person gets every third object and every third can, so two agents never write about the same object. Within a pool, objects are used evenly.
-- **Varied cells.** `plan` picks the least-used eligible archetype and register across all generated files and the current batch, breaking ties randomly. It aims for hints on 25% of each batch's search, grab, and release cells, with a small adjustment based on past usage. `find_with_hint` always gets one.
-- **Combined distribution.** `check` prints primary, archetype and register counts, hint rate, and refusal count. It flags archetypes and registers above 1.5 times an even share.
+- **Varied cells.** `plan` picks the least-used eligible archetype and register across all generated files and the current batch, breaking ties randomly. `find_with_hint` always gets a hint. Other search, grab, and release cells each have a 25% chance of getting one.
+- **Combined distribution.** `check` prints archetype and register counts and the hint rate. It flags archetypes and registers above 1.5 times an even share.
 - **`check` rejects:**
   - near-duplicate requests (token Jaccard ≥ 0.6) against the test set, Akshat's `example_library.json` and **everyone's** files
   - any single tree shape that makes up more than 15% of the data
