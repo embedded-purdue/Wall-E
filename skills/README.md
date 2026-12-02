@@ -56,6 +56,7 @@ Failure reasons:
 The mocks keep a little pretend state so trees behave sensibly:
 
 - `is_visible(x)` is false until `search_for(x)` succeeds (or `x` is in `mock_visible_objects`). Found objects are at `mock_object_location`.
+- `user` and `home` are not known by default: `navigate_to` on them fails with `unknown_target`, `look_at` fails with `not_visible` and `is_at` is false until a `search_for`/`is_visible` for them has succeeded, like the real BT leaf (it only gets a location from the blackboard). `mock_known_spots` can list targets that are known without a find.
 - `navigate_to(x)` makes `is_at(x)` true.
 - `grab` with no location assumes the known spot in front of Wall-E. With a location, Wall-E must be at it.
 - `crush` and `release` need something held. A crushed object is gone.
