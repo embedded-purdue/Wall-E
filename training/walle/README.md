@@ -55,7 +55,10 @@ failure handling. Under the new rules 710 of the existing items failed.
    and failure-path rules, `check --only`, a planner that balances the whole team's data, and the repeat cap.
    Independent review found and fixed three bugs in the first version (the outer failure line made every tree pass the
    mock test; the hint balancer gave every cell a hint; `--only` could hide the selected person's problems). A later
-   pass made find-first follow what can actually run, compare exact names, and restricted `Crush` to approved cans.
+   pass made find-first compare exact names and restricted `Crush` to approved cans. A last pass (`529c549`)
+   simplified the checker and planner: find-first reads the tree top to bottom (a stricter version that followed what
+   can actually run gave the same results on all 869 trees, so it was removed), hints are chosen at random at 25%, and
+   one command-line style is used.
 2. **Monish's data** (`e791171`; originally 14 commits). 300 trees and 30 refusals, reviewed by two independent
    reviewers. Review fixes: more location hints, task-level failure lines instead of lines that blame one step,
    "are you at X?" questions that check without searching, and more varied phrasing.
