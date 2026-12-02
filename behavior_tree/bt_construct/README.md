@@ -55,6 +55,12 @@ python -m pytest src/Wall-E/behavior_tree/bt_construct/tests
 Each test starts its own `mock_skills_node` on a random `ROS_DOMAIN_ID`, runs a tree
 from `trees/` and checks the exit code and output. They take about 10 s in total.
 
+The C++ validator batch runner reads XML files from
+`tests/bt_validator/input/` and writes each result to
+`tests/bt_validator/output/<filename>.txt`. Build `bt_construct`, then run
+`ctest --test-dir build/bt_construct --output-on-failure` from the workspace
+root. The runner also accepts input and output directory arguments.
+
 ## What's implemented
 
 | node | type | ROS name | blackboard |

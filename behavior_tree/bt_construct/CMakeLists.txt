@@ -25,6 +25,18 @@ target_link_libraries(skill_nodes PUBLIC
 add_executable(run_tree src/run_tree.cpp)
 target_link_libraries(run_tree skill_nodes)
 
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(test_bt_validator tests/bt_validator/test_bt_validator.cpp)
+  target_include_directories(test_bt_validator PRIVATE
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+  add_test(
+    NAME bt_validator
+    COMMAND test_bt_validator
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/bt_validator/input"
+      "${CMAKE_CURRENT_SOURCE_DIR}/tests/bt_validator/output")
+endif()
+
 install(TARGETS skill_nodes run_tree
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib

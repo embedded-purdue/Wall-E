@@ -1,0 +1,11 @@
+<root BTCPP_format="4" main_tree_to_execute="main">
+    <BehaviorTree ID="find_pencil">
+        <Sequence>
+            <Fallback>
+                <IsVisible object="pencil"/>
+                <SearchFor object="pencil"/>
+            </Fallback>
+            <NavigateTo target="pencil"/>
+        </Sequence>
+    </BehaviorTree>
+</root>

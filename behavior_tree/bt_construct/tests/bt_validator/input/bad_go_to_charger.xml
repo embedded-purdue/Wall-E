@@ -1,0 +1,12 @@
+<root BTCPP_format="4" main_tree_to_execute="main">
+    <BehaviorTree ID="go_to_charger">
+        <Sequence>
+            <Fallback>
+                <IsVisible object="charger"/>
+                <SearchFor object="charger"/>
+            </Fallback>
+            <!-- NavigateTo is misspelled as NavigeteTo -->
+            <NavigeteTo target="charger"/>
+        </Sequence>
+    </BehaviorTree>
+</root>

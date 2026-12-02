@@ -1,0 +1,12 @@
+<root BTCPP_format="4" main_tree_to_execute="main">
+    <BehaviorTree ID="go_to_ball">
+        <Sequence>
+            <Fallback>
+                <IsVisible object="ball" />
+                <SearchFor object="ball" />
+            </Fallback>
+            <NavigateTo target="ball" />
+            <Express emotion="happy" />
+        </Sequence>
+    </BehaviorTree>
+</root>

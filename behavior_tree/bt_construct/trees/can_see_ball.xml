@@ -1,0 +1,11 @@
+<root BTCPP_format="4" main_tree_to_execute="main">
+    <BehaviorTree ID="can_see_ball">
+        <Fallback>
+            <Sequence>
+                <IsVisible object="ball" />
+                <Express emotion="confirmation_positive" />
+            </Sequence>
+            <Express emotion="confirmation_negative" />
+        </Fallback>
+    </BehaviorTree>
+</root>

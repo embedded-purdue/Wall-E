@@ -1,0 +1,21 @@
+<root BTCPP_format="4" main_tree_to_execute="main">
+  <!-- Uses all the skills; should output "valid" -->
+  <BehaviorTree ID="main">
+    <Sequence>
+      <Fallback>
+        <IsVisible object="cup" />
+        <SearchFor object="cup" hint="on the shelf" />
+      </Fallback>
+      <Fallback>
+        <IsAt target="table" />
+        <LookAt target="table" />
+      </Fallback>
+      <NavigateTo target="table" />
+      <Express emotion="happy" />
+      <MoveArm pose="rest" />
+      <Grab object="cup" />
+      <Release />
+      <Crush object="can" />
+    </Sequence>
+  </BehaviorTree>
+</root>

@@ -1,0 +1,4 @@
+Traceback (most nested subtree last):
+    Subtree "main", line 3:
+        <Crush object="can" speed="fast" />
+SkillError: unknown attribute "speed" for skill "Crush"

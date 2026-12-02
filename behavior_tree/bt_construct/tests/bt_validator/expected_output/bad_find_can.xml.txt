@@ -1,0 +1,4 @@
+Traceback (most nested subtree last):
+    Subtree "find_can", line 10:
+        </BehaviorTree>
+SyntaxError: closing tag </BehaviorTree> does not match <Sequence>

@@ -1,0 +1,23 @@
+<root BTCPP_format="4" main_tree_to_execute="main">
+    <BehaviorTree ID="put_cup_on_table">
+        <Sequence>
+            <Fallback>
+                <IsHolding object="cup" />
+                <Sequence>
+                    <Fallback>
+                        <IsVisible object="cup" />
+                        <SearchFor object="cup" />
+                    </Fallback>
+                    <NavigateTo target="cup" />
+                    <Grab object="cup" />
+                </Sequence>
+            </Fallback>
+            <Fallback>
+                <IsVisible object="table" />
+                <SearchFor object="table" />
+            </Fallback>
+            <NavigateTo target="table" />
+            <Release target="table" />
+        </Sequence>
+    </BehaviorTree>
+</root>

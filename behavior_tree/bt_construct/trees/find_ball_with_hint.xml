@@ -1,0 +1,11 @@
+<root BTCPP_format="4" main_tree_to_execute="main">
+    <BehaviorTree ID="find_ball_with_hint">
+        <Sequence>
+            <Fallback>
+                <IsVisible object="red ball" />
+                <SearchFor object="red ball" hint="under the chair" />
+            </Fallback>
+            <NavigateTo target="red ball" />
+        </Sequence>
+    </BehaviorTree>
+</root>

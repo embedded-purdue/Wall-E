@@ -1,0 +1,4 @@
+Traceback (most nested subtree last):
+    Subtree "main", line 3:
+        <SearchFor objekt="ball" />
+SkillError: unknown attribute "objekt" for skill "SearchFor"; did you mean "object"?

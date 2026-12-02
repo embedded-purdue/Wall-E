@@ -1,0 +1,4 @@
+Traceback (most nested subtree last):
+    Subtree "go_to_charger", line 9:
+        <NavigeteTo target="charger"/>
+SkillError: unknown skill "NavigeteTo"; did you mean "NavigateTo"?

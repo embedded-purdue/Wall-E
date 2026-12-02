@@ -1,0 +1,4 @@
+Traceback (most nested subtree last):
+    Subtree "find_pencil", line 6:
+        <IsVisible object="pencil" object="pencil"/>
+SkillError: duplicate attribute "object"

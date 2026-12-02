@@ -1,0 +1,4 @@
+Traceback (most nested subtree last):
+    Subtree "main", line 3:
+        <NavigateTo />
+SkillError: missing required attribute "target" for skill "NavigateTo"

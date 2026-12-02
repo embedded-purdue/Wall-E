@@ -1,0 +1,12 @@
+<root BTCPP_format="4" main_tree_to_execute="main">
+    <BehaviorTree ID="find_ball">
+        <!-- Sequence is mispelled -->
+        <Sequince>
+            <Fallback>
+                <IsVisible object="ball"/>
+                <SearchFor object="ball"/>
+            </Fallback>
+            <NavigateTo target="ball"/>
+        </Sequence>
+    </BehaviorTree>
+</root>

@@ -1,0 +1,4 @@
+Traceback (most nested subtree last):
+    Subtree "main", line 3:
+        <Say />
+SkillError: skill "Say" is deprecated and not supported

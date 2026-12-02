@@ -1,0 +1,4 @@
+Traceback (most nested subtree last):
+    Subtree "find_ball", line 4:
+        <Sequince>
+SyntaxError: invalid control node "Sequince"; did you mean "Sequence"?
