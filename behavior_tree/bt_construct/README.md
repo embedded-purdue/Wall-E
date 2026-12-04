@@ -44,6 +44,7 @@ The mock's parameters set up different situations, for example:
 ros2 run skills mock_skills_node --ros-args -p mock_missing_objects:="['can']"   # SearchFor fails: not_found
 ros2 run skills mock_skills_node --ros-args -p mock_crusher_safe:=false          # Crush fails: crusher_unsafe
 ros2 run skills mock_skills_node --ros-args -p mock_visible_objects:="['can']"   # IsVisible succeeds, so SearchFor is skipped
+ros2 run skills mock_skills_node --ros-args -p mock_failing_skills:="['get_object']"  # GetObject fails: mock_failure
 ```
 
 ## Tests
@@ -53,7 +54,7 @@ python -m pytest src/Wall-E/behavior_tree/bt_construct/tests
 ```
 
 Each test starts its own `mock_skills_node` on a random `ROS_DOMAIN_ID`, runs a tree
-from `trees/` and checks the exit code and output. They take about 10 s in total.
+from `trees/` and checks the exit code, output and the goal fields the mocks logged.
 
 ## What's implemented
 
@@ -61,11 +62,12 @@ from `trees/` and checks the exit code and output. They take about 10 s in total
 |------|------|----------|------------|
 | `SearchFor(object, hint?)` | action | `/skills/search_for` | writes `<object>.location` |
 | `NavigateTo(target)` | action | `/skills/navigate_to` | reads `<target>.location` |
-| `Grab(object)` | action | `/skills/grab` | reads `<object>.location` |
-| `Crush(object)` | action | `/skills/crush` | |
+| `GetObject(object)` | action | `/skills/get_object` | reads `<object>.location`; on success writes `held_object` = object |
+| `PutObject(location)` | action | `/skills/put_object` | reads `<location>.location` (or a named spot like `bin`) and `held_object`; on success sets `held_object` = `""` |
+| `Crush(object)` | action | `/skills/crush` | on success sets `held_object` = `""` |
 | `IsVisible(object)` | condition | `/skills/is_visible` | writes `<object>.location` if visible |
 
-**Not done yet:** `Say`, `Express`, `LookAt`, `MoveArm`, `Release`, `IsAt`. A tree
+**Not done yet:** `Express`, `LookAt`, `IsAt`. A tree
 that uses one of them fails to load with exit code 2.
 
 ## How it works
@@ -84,28 +86,24 @@ service for up to 1 s instead of returning RUNNING.
 
 ## Adding a skill node
 
-Take `Say` as an example:
+Take `Express` as an example:
 
-1. In `src/skill_nodes.cpp`, include `wall_e_interfaces/action/say.hpp` and add a class:
+1. In `src/skill_nodes.cpp`, include `wall_e_interfaces/action/express.hpp` and add a class:
 
    ```cpp
-   class Say : public SkillAction<action::Say> {
+   class Express : public SkillAction<action::Express> {
     public:
      using SkillAction::SkillAction;
-     static BT::PortsList providedPorts() {
-       return {BT::InputPort<std::string>("text"), BT::InputPort<std::string>("emotion", "", "")};
-     }
+     static BT::PortsList providedPorts() { return {BT::InputPort<std::string>("emotion")}; }
     protected:
      bool makeGoal(Goal& goal) override {
-       if (!requireString(*this, logger(), "text", goal.text)) return false;
-       goal.emotion = getInput<std::string>("emotion").value_or("");
-       return true;
+       return requireString(*this, logger(), "emotion", goal.emotion);
      }
    };
    ```
 
 2. Register it in `registerSkillNodes()`:
-   `registerSkill<Say>(factory, "Say", node, "/skills/say");`
+   `registerSkill<Express>(factory, "Express", node, "/skills/express");`
 3. Add a tree under `trees/` and a test in `tests/test_run_tree.py` that uses it.
 
 The port names must match `wall_e.yaml` exactly, since the LLM-generated trees use them.

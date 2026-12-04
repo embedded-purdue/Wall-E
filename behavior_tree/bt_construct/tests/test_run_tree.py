@@ -64,7 +64,10 @@ def mocks(ros_env, tmp_path):
   procs = []
 
   def start(**params):
-    procs.append(start_mocks(ros_env, tmp_path / 'mock_skills.log', **params))
+    """Starts the mocks; returns their log file, which shows every goal's fields."""
+    log = tmp_path / 'mock_skills.log'
+    procs.append(start_mocks(ros_env, log, **params))
+    return log
 
   yield start
   for p in procs:
@@ -105,11 +108,35 @@ def test_crusher_refusal_fails_the_tree(ros_env, mocks):
   assert 'crusher_unsafe' in result.stdout + result.stderr
 
 
+def test_get_and_put_pass_their_parameters_to_the_skills(ros_env, mocks):
+  log = mocks()
+  result = run_tree(ros_env, 'fetch_to_bin.xml')
+  assert result.returncode == 0, result.stdout + result.stderr
+  calls = log.read_text()
+  assert 'get_object(object="can", has_location=True)' in calls  # can.location from SearchFor
+  assert 'put_object(location="bin", has_location=False, object="can")' in calls  # held_object
+
+
+def test_get_object_without_location_fails(ros_env, mocks):
+  mocks()
+  result = run_tree(ros_env, 'get_without_search.xml')
+  assert result.returncode == 1
+  assert 'no_location' in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize('skill', ['get_object', 'put_object'])
+def test_forced_failure_fails_the_tree(ros_env, mocks, skill):
+  mocks(mock_failing_skills=f"['{skill}']")
+  result = run_tree(ros_env, 'fetch_to_bin.xml')
+  assert result.returncode == 1
+  assert 'mock_failure' in result.stdout + result.stderr
+
+
 def test_unknown_node_is_a_clear_error(ros_env, tmp_path):
-  tree = tmp_path / 'say.xml'
+  tree = tmp_path / 'dance.xml'
   tree.write_text('<root BTCPP_format="4" main_tree_to_execute="M"><BehaviorTree ID="M">'
-                  '<Say text="hi"/></BehaviorTree></root>')
+                  '<Dance style="robot"/></BehaviorTree></root>')
   result = subprocess.run(['ros2', 'run', 'bt_construct', 'run_tree', str(tree)],
                           env=ros_env, capture_output=True, text=True, timeout=30)
   assert result.returncode == 2
-  assert 'Say' in result.stderr
+  assert 'Dance' in result.stderr

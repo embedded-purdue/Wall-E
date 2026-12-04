@@ -1,12 +1,14 @@
 // Wall-E's skills as behavior tree nodes, using the names and ports in
 // behavior_tree/bt_construct/wall_e.yaml (schema v1).
 //
-// Implemented so far: SearchFor, NavigateTo, Grab, Crush (actions) and
-// IsVisible (condition). Say, Express, LookAt, MoveArm, Release and IsAt
-// follow the same pattern and are next.
+// Implemented so far: SearchFor, NavigateTo, GetObject, PutObject, Crush
+// (actions) and IsVisible (condition). Express, LookAt and IsAt follow the
+// same pattern and are next.
 //
 // Blackboard convention (schema.md): SearchFor("can") and IsVisible("can")
-// write "can.location"; NavigateTo("can") and Grab("can") read it.
+// write "can.location"; NavigateTo("can") and GetObject("can") read it.
+// GetObject("can") writes "held_object" = "can"; PutObject and Crush read it
+// and clear it to "" (BehaviorTree.CPP has no None) on success.
 
 #pragma once
 
@@ -20,6 +22,12 @@ namespace bt_construct {
 
 // "can" -> "can.location"
 std::string locationKey(const std::string& name);
+
+// Blackboard key for the object in Wall-E's hand; "" (or missing) = nothing held.
+inline constexpr const char* kHeldObjectKey = "held_object";
+
+// The held object, or "" if nothing is held.
+std::string heldObject(const BT::Blackboard& blackboard);
 
 // The location stored for `name`, or an empty PointStamped (frame_id == "")
 // if nothing has been found yet. The skills read an empty frame_id as

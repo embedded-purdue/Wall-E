@@ -6,8 +6,9 @@
 
 #include <behaviortree_cpp/condition_node.h>
 #include <wall_e_interfaces/action/crush.hpp>
-#include <wall_e_interfaces/action/grab.hpp>
+#include <wall_e_interfaces/action/get_object.hpp>
 #include <wall_e_interfaces/action/navigate_to.hpp>
+#include <wall_e_interfaces/action/put_object.hpp>
 #include <wall_e_interfaces/action/search_for.hpp>
 #include <wall_e_interfaces/srv/is_visible.hpp>
 
@@ -27,6 +28,12 @@ PointStamped lookupLocation(const BT::Blackboard& blackboard, const std::string&
     return PointStamped{};  // frame_id "" means "not known"
   }
   return location;
+}
+
+std::string heldObject(const BT::Blackboard& blackboard) {
+  std::string held;
+  if (!blackboard.get(kHeldObjectKey, held)) return "";
+  return held;
 }
 
 namespace {
@@ -83,7 +90,9 @@ class NavigateTo : public SkillAction<action::NavigateTo> {
   }
 };
 
-class Grab : public SkillAction<action::Grab> {
+// Sends <object>.location; the skill fails with no_location if it is not on
+// the blackboard yet. On success the object is in the hand.
+class GetObject : public SkillAction<action::GetObject> {
  public:
   using SkillAction::SkillAction;
 
@@ -93,7 +102,36 @@ class Grab : public SkillAction<action::Grab> {
   bool makeGoal(Goal& goal) override {
     if (!requireString(*this, logger(), "object", goal.object)) return false;
     goal.location = lookupLocation(*config().blackboard, goal.object);
+    object_ = goal.object;
     return true;
+  }
+
+  void onSuccess(const Result& /*result*/) override {
+    config().blackboard->set(kHeldObjectKey, object_);
+  }
+
+ private:
+  std::string object_;
+};
+
+// Sends <location>.location (empty = named spot such as "bin") and the held
+// object; the skill fails with not_holding if held_object is empty.
+class PutObject : public SkillAction<action::PutObject> {
+ public:
+  using SkillAction::SkillAction;
+
+  static BT::PortsList providedPorts() { return {BT::InputPort<std::string>("location")}; }
+
+ protected:
+  bool makeGoal(Goal& goal) override {
+    if (!requireString(*this, logger(), "location", goal.location)) return false;
+    goal.target = lookupLocation(*config().blackboard, goal.location);
+    goal.object = heldObject(*config().blackboard);
+    return true;
+  }
+
+  void onSuccess(const Result& /*result*/) override {
+    config().blackboard->set(kHeldObjectKey, std::string());
   }
 };
 
@@ -106,6 +144,11 @@ class Crush : public SkillAction<action::Crush> {
  protected:
   bool makeGoal(Goal& goal) override {
     return requireString(*this, logger(), "object", goal.object);
+  }
+
+  // The crushed object is no longer in the hand.
+  void onSuccess(const Result& /*result*/) override {
+    config().blackboard->set(kHeldObjectKey, std::string());
   }
 };
 
@@ -168,7 +211,8 @@ void registerSkill(BT::BehaviorTreeFactory& factory, const std::string& id,
 void registerSkillNodes(BT::BehaviorTreeFactory& factory, rclcpp::Node::SharedPtr node) {
   registerSkill<SearchFor>(factory, "SearchFor", node, "/skills/search_for");
   registerSkill<NavigateTo>(factory, "NavigateTo", node, "/skills/navigate_to");
-  registerSkill<Grab>(factory, "Grab", node, "/skills/grab");
+  registerSkill<GetObject>(factory, "GetObject", node, "/skills/get_object");
+  registerSkill<PutObject>(factory, "PutObject", node, "/skills/put_object");
   registerSkill<Crush>(factory, "Crush", node, "/skills/crush");
   registerSkill<IsVisible>(factory, "IsVisible", node, "/skills/is_visible");
 }

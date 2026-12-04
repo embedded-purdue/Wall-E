@@ -1,0 +1,12 @@
+# put_object(location): put the held object down at a location. The BT passes
+# held_object and <location>.location from the blackboard; the arm trajectory
+# model plans the placement.
+string location                        # a found object/place, or a named spot ("bin", "crusher")
+geometry_msgs/PointStamped target      # <location>.location; empty frame_id = look up a named spot by name
+string object                          # held_object from the blackboard; "" = nothing held -> fails not_holding
+float32 timeout_s
+---
+bool success
+string reason
+---
+string stage                           # moving, opening

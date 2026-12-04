@@ -1,10 +1,9 @@
 """ROS 2 node serving every BT skill as a mock (no hardware needed).
 
   Actions (wall_e_interfaces/action):
-    /skills/search_for  SearchFor     /skills/move_arm  MoveArm
-    /skills/navigate_to NavigateTo    /skills/grab      Grab
-    /skills/say         Say           /skills/release   Release
-    /skills/express     Express       /skills/crush     Crush
+    /skills/search_for  SearchFor     /skills/get_object  GetObject
+    /skills/navigate_to NavigateTo    /skills/put_object  PutObject
+    /skills/express     Express       /skills/crush       Crush
     /skills/look_at     LookAt
   Services (wall_e_interfaces/srv):
     /skills/is_visible  IsVisible     /skills/is_at     IsAt
@@ -13,8 +12,10 @@
 An action succeeds (goal status SUCCEEDED, result.success=true) or aborts
 (ABORTED, result.success=false, result.reason set). Canceling ends it with
 CANCELED and reason 'canceled'. Each action takes mock_delay_s and publishes
-feedback while it runs. Parameters are re-read on every goal, so
-`ros2 param set /mock_skills_node mock_failing_skills "['grab']"` works live.
+feedback while it runs, and every goal is logged with its fields, e.g.
+`get_object(object="can", has_location=True)`. Parameters are re-read on every
+goal, so `ros2 param set /mock_skills_node mock_failing_skills "['get_object']"`
+works live.
 """
 
 from __future__ import annotations
@@ -30,31 +31,28 @@ from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from std_srvs.srv import Trigger
-from wall_e_interfaces.action import (Crush, Express, Grab, LookAt, MoveArm, NavigateTo, Release,
-                                      Say, SearchFor)
+from wall_e_interfaces.action import (Crush, Express, GetObject, LookAt, NavigateTo, PutObject,
+                                      SearchFor)
 from wall_e_interfaces.srv import IsAt, IsVisible
 
-from .mock_skills import CANCELED, TIMEOUT, MockConfig, MockWorld, plan_wait
+from .mock_skills import (CANCELED, GOAL_KWARGS, TIMEOUT, MockConfig, MockWorld, _has,
+                          describe_call, plan_wait)
 
 TICK_S = 0.1
 
 
-def _has(point: PointStamped) -> bool:
-  return bool(point.header.frame_id)
-
+ACTION_TYPES = {
+  'search_for': SearchFor,
+  'navigate_to': NavigateTo,
+  'express': Express,
+  'look_at': LookAt,
+  'get_object': GetObject,
+  'put_object': PutObject,
+  'crush': Crush,
+}
 
 # skill -> (action type, goal -> MockWorld.run kwargs)
-ACTIONS = {
-  'search_for': (SearchFor, lambda g: {'object': g.object, 'hint': g.hint}),
-  'navigate_to': (NavigateTo, lambda g: {'target': g.target, 'has_location': _has(g.location)}),
-  'say': (Say, lambda g: {'text': g.text, 'emotion': g.emotion}),
-  'express': (Express, lambda g: {'emotion': g.emotion}),
-  'look_at': (LookAt, lambda g: {'target': g.target, 'has_location': _has(g.location)}),
-  'move_arm': (MoveArm, lambda g: {'pose_name': g.pose_name, 'has_target': _has(g.target)}),
-  'grab': (Grab, lambda g: {'object': g.object, 'has_location': _has(g.location)}),
-  'release': (Release, lambda g: {'target': g.target, 'has_location': _has(g.location)}),
-  'crush': (Crush, lambda g: {'object': g.object}),
-}
+ACTIONS = {skill: (ACTION_TYPES[skill], GOAL_KWARGS[skill]) for skill in ACTION_TYPES}
 
 
 def _strings(values) -> set:
@@ -68,7 +66,7 @@ class MockSkillsNode(Node):
     self.declare_parameter('mock_delay_s', 1.0)
     self.declare_parameter('mock_missing_objects', [''])
     self.declare_parameter('mock_failing_skills', [''])
-    self.declare_parameter('mock_known_spots', ['user', 'home'])
+    self.declare_parameter('mock_known_spots', ['user', 'home', 'bin', 'crusher'])
     self.declare_parameter('mock_object_location', [1.5, 0.0, 0.0])
     self.declare_parameter('mock_crusher_safe', True)
     self.declare_parameter('location_frame', 'odom')
@@ -119,8 +117,10 @@ class MockSkillsNode(Node):
       fb.rotated = 2.0 * math.pi * fraction
     elif skill == 'navigate_to':
       fb.distance_remaining = 1.5 * (1.0 - fraction)
-    elif skill == 'grab':
+    elif skill == 'get_object':
       fb.stage = 'reaching' if fraction < 0.5 else 'closing' if fraction < 0.9 else 'checking'
+    elif skill == 'put_object':
+      fb.stage = 'moving' if fraction < 0.7 else 'opening'
     elif skill == 'crush':
       fb.stage = 'dropping' if fraction < 0.5 else 'crushing'
     else:
@@ -130,6 +130,8 @@ class MockSkillsNode(Node):
   def _execute(self, skill: str, handle):
     action_type, to_kwargs = ACTIONS[skill]
     goal = handle.request
+    kwargs = to_kwargs(goal)
+    self.get_logger().info(describe_call(skill, kwargs))
     result = action_type.Result()
     wait_s, timed_out = plan_wait(self.get_parameter('mock_delay_s').value, goal.timeout_s)
 
@@ -150,7 +152,7 @@ class MockSkillsNode(Node):
     if timed_out:
       result.success, result.reason = False, TIMEOUT
     else:
-      outcome = self._run(skill, **to_kwargs(goal))
+      outcome = self._run(skill, **kwargs)
       result.success, result.reason = outcome.success, outcome.reason
       if skill == 'search_for' and outcome.location is not None:
         result.location = self._point(outcome.location)

@@ -1,0 +1,10 @@
+# get_object(object): pick up an object. The BT passes <object>.location from the
+# blackboard; the arm trajectory model plans the reach and grasp from it.
+string object                          # e.g. "can"
+geometry_msgs/PointStamped location    # <object>.location; empty frame_id = not on the blackboard -> fails no_location
+float32 timeout_s
+---
+bool success
+string reason
+---
+string stage                           # reaching, closing, checking

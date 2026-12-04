@@ -1,4 +1,4 @@
-<!-- Find a can (skip the search if it's already in view), go to it, pick it up, crush it. -->
+<!-- Find a can (skip the search if it's already in view), go to it, pick it up (GetObject), crush it. -->
 <root BTCPP_format="4" main_tree_to_execute="MainTree">
   <BehaviorTree ID="MainTree">
     <Sequence>
@@ -7,7 +7,7 @@
         <SearchFor object="can"/>
       </Fallback>
       <NavigateTo target="can"/>
-      <Grab object="can"/>
+      <GetObject object="can"/>
       <Crush object="can"/>
     </Sequence>
   </BehaviorTree>
