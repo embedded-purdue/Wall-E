@@ -2,10 +2,6 @@ WALL-E SKILLS
 Updated Dec 6, 2026.
 
 
-=====================================================================
-1. GLOSSARY
-=====================================================================
-
 Service      A quick yes/no check. Request in, response out.
 Port         A parameter name in the XML tree, e.g. object="can".
              These are the names the NLP model writes.
@@ -26,7 +22,7 @@ An empty frame_id means no location given.
 
 
 =====================================================================
-2. SKILLS
+1. SKILLS
 =====================================================================
 
 All skills are under /skills/<name>. Interface files are in
@@ -172,7 +168,7 @@ XML ports: target (required)
 
 
 =====================================================================
-3. ARM INTERFACE
+2. ARM INTERFACE
 =====================================================================
 
 Two arms, <side> = left or right. Code: hardware_api/arm_node.py.
