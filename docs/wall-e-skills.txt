@@ -1,7 +1,6 @@
 WALL-E SKILLS
 Updated Dec 6, 2026.
 
-
 Service      A quick yes/no check. Request in, response out.
 Port         A parameter name in the XML tree, e.g. object="can".
              These are the names the NLP model writes.
