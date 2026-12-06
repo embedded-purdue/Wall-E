@@ -1,492 +1,207 @@
-WALL-E SKILLS: WHAT EACH ONE IS, ITS INPUTS AND OUTPUTS, AND WHERE BRANCHES DISAGREE
-Checked Dec 6, 2026 against every branch on GitHub (after git fetch --all),
-PR #4, and the arm commit 56aed0a (now on branch anwika/arm).
-This file replaces docs/skills-contract.md (the Nov 11 meeting
-proposals); its still-useful parts are in section 6.
+WALL-E SKILLS
+Updated Dec 6, 2026.
 
 
 =====================================================================
-0. QUICK GLOSSARY
+1. GLOSSARY
 =====================================================================
 
-Skill        One thing the robot knows how to do ("search for a can").
-             The behavior tree (BT) is a plan made of skills.
-Action       A skill that takes time. You send a "goal", it may send
-             "feedback" while running, and it ends with a "result".
-             Lives at /skills/<name> as a ROS 2 action.
-Service      A quick yes/no question (a "condition"). Request in,
-             response out, no feedback. Also under /skills/<name>.
-Blackboard   The BT's shared notepad. Example: after search_for(can)
-             succeeds, the BT writes can.location on it. Skills never
-             write the notepad themselves; the BT node does.
-Location     geometry_msgs/PointStamped: an x, y, z point in meters
-             plus the name of the frame it is measured in. Skills use
-             the "odom" frame (where the robot started). An empty
-             frame name means "no location given".
+Service      A quick yes/no check. Request in, response out.
 Port         A parameter name in the XML tree, e.g. object="can".
-             The NLP model writes these, so the names must match.
-timeout_s    Every action has this (float32, seconds). 0 = use the
-             default from config. Running out fails with "timeout".
-Empty = default: "" for text, 0 for numbers means "not given".
+             These are the names the NLP model writes.
+timeout_s    Every action has this (float32, seconds). 0 = default.
+             Running out fails with "timeout".
+Empty        "" for text, 0 for numbers = not given / use default.
 
 How every action ends:
-  success = true,  reason = ""          the skill worked
-  success = false, reason = <code>      it failed; codes listed per skill
+  success = true,  reason = ""          worked
+  success = false, reason = <code>      failed, code listed per skill
   canceled                              reason "canceled"
 
+Emotions (express): neutral, happy, sad, surprised, curious,
+  confused, sleepy
 
-=====================================================================
-1. WHICH VERSION IS THE NEWEST
-=====================================================================
-
-There are two skill lists in the repo right now.
-
-  OLD LIST (11 skills), on main (Nov 10) and on every other branch:
-    search_for, navigate_to, say, express, look_at, move_arm, grab,
-    release, crush, is_visible, is_at
-
-  NEW LIST (9 skills), on feature/get-put-object-mocks
-  (Sneha, Dec 4, commit bb6b053, not merged into main):
-    search_for, navigate_to, express, look_at, get_object, put_object,
-    crush, is_visible, is_at
-    Removed: say, move_arm, grab, release.
-    Added:   get_object (replaces grab), put_object (replaces release).
-
-This file treats the NEW LIST as the newest valid definition, because it
-is the latest change to the skill interfaces and Josh's validator
-(Dec 2) also already marks Say as deprecated. The old skills are kept in
-section 4 because main, the NLP vocabulary and the NLP training data
-still use them.
-
-Branches checked and what they hold for skills:
-  main                              old list (interfaces, mocks, BT runner)
-  feature/bt-skills, bt/run-tree-on-mocks
-                                    same as main (already merged)
-  feature/get-put-object-mocks      NEW list (Sneha, Dec 4)
-  feature/josh/bt_functionality     old interfaces + Josh's XML validator
-                                    (Dec 2): Say is "deprecated"
-  monish/nlp-baseline               NLP vocabulary wall_e.yaml + schema.md
-                                    (Nov 1): old 11 skills
-  monish/bt-training-data, monishramj/generation-skill,
-  monishramj/fix-teammate-trees (newest, Dec 5)
-                                    NLP training data generator: old 11
-                                    skills, akshat-work/model/wall_e.yaml
-  anwika/esp32-link                 docs/skills-contract.md (Nov 10
-                                    meeting proposals, merged into
-                                    section 6 of this file)
-  anwika/arm                        new arm interface (section 3) and
-                                    this file
-  PR #4 (Ayush)                     ESP32 link code only, no skills
-  adwaiy/*, baseline-scores/akshat, monish/sherpa-onnx,
-  noise-cancellation, feature/hw-api-driving-basics
-                                    no skill definitions
+Locations are geometry_msgs/PointStamped, meters, odom frame.
+An empty frame_id means no location given.
 
 
 =====================================================================
-2. THE SKILLS (NEWEST VALID VERSION)
+2. SKILLS
 =====================================================================
 
-Files: wall_e_interfaces/action/*.action and srv/*.srv (the real
-definitions), skills/README.md (the list and failure codes),
-skills/skills/mock_skills.py (the pretend versions used for testing),
-behavior_tree/bt_construct/src/skill_nodes.cpp (the BT side).
+All skills are under /skills/<name>. Interface files are in
+wall_e_interfaces/action/ and wall_e_interfaces/srv/.
 
 ---------------------------------------------------------------------
-2.1 search_for   (action SearchFor, /skills/search_for, XML SearchFor)
+search_for          action SearchFor          XML SearchFor
 ---------------------------------------------------------------------
-What it does: looks for an object. Simple version: turn in place, run
-  the object detector on each camera frame, stop when it sees it.
+Finds an object by turning in place and running the detector.
 Goal:
-  object     string    what to find, a detector class, e.g. "can"
-  hint       string    optional, e.g. "behind the table"; "" = none.
-                       Ignored this semester.
-  timeout_s  float32   seconds, 0 = default
+  object     string         what to find, e.g. "can"
+  hint       string         optional, e.g. "behind the table"
+  timeout_s  float32        s
 Result:
   success    bool
-  reason     string    "" on success
-  location   PointStamped  where the object is, odom frame, meters.
-                       The BT writes it to <object>.location.
+  reason     string
+  location   PointStamped   where the object is (m, odom)
 Feedback:
-  rotated    float32   radians turned so far
+  rotated    float32        rad turned so far
 Fails with: invalid_goal, not_found, timeout, canceled
 XML ports: object (required), hint (optional)
-From: main and get-put-object-mocks (same file on both)
-Status: mock only; BT node exists.
 
 ---------------------------------------------------------------------
-2.2 navigate_to   (action NavigateTo, /skills/navigate_to, XML NavigateTo)
+navigate_to         action NavigateTo         XML NavigateTo
 ---------------------------------------------------------------------
-What it does: drives to a found object, the user, or a known spot.
+Drives to a found object, the user, or a named spot.
 Goal:
-  target         string    name, e.g. "can", "user", "home"
-  location       PointStamped  the BT fills this from
-                           <target>.location; empty frame = look the
-                           name up as a known spot
-  stop_distance  float32   meters; how close to stop. 0 = 0.5 m
-  timeout_s      float32   seconds, 0 = default
-Result:   success (bool), reason (string)
-Feedback: distance_remaining  float32  meters
+  target         string         e.g. "can", "user", "home"
+  location       PointStamped   where it is; empty = named spot
+  stop_distance  float32        m, 0 = 0.5
+  timeout_s      float32        s
+Result:
+  success    bool
+  reason     string
+Feedback:
+  distance_remaining  float32   m
 Fails with: invalid_goal, unknown_target, timeout, canceled
 XML ports: target (required)
-From: main and get-put-object-mocks (same)
-Status: mock only; BT node exists. Known spots in the mock: user, home
-  (main); user, home, bin, crusher (Sneha's branch).
 
 ---------------------------------------------------------------------
-2.3 express   (action Express, /skills/express, XML Express)
+express             action Express            XML Express
 ---------------------------------------------------------------------
-What it does: shows a feeling without words (eyes, head tilt, sound).
+Shows an emotion with the eyes, head tilt and sound.
 Goal:
-  emotion    string    one of: neutral, happy, sad, surprised,
-                       curious, confused, sleepy
-  timeout_s  float32   seconds, 0 = default
-Result:   success (bool), reason (string)
+  emotion    string         one of the 7 emotions
+  timeout_s  float32        s
+Result:
+  success    bool
+  reason     string
 Feedback: none
 Fails with: invalid_goal, unknown_emotion, timeout, canceled
 XML ports: emotion (required)
-From: main and get-put-object-mocks (same)
-Status: mock only. No BT node yet (a tree using it fails to load).
 
 ---------------------------------------------------------------------
-2.4 look_at   (action LookAt, /skills/look_at, XML LookAt)
+look_at             action LookAt             XML LookAt
 ---------------------------------------------------------------------
-What it does: points the head at something.
+Points the head at something.
 Goal:
-  target     string    name, e.g. "can", "user"
-  location   PointStamped  optional, from <target>.location; empty
-                       frame = find it in the current camera frame
-  timeout_s  float32   seconds, 0 = default
-Result:   success (bool), reason (string)
+  target     string         e.g. "can", "user"
+  location   PointStamped   optional; empty = find it in view
+  timeout_s  float32        s
+Result:
+  success    bool
+  reason     string
 Feedback: none
 Fails with: invalid_goal, not_visible, timeout, canceled
-XML ports: target (required). "object=" is NOT valid here.
-From: main and get-put-object-mocks (same)
-Status: mock only. No BT node yet.
+XML ports: target (required)
 
 ---------------------------------------------------------------------
-2.5 get_object   (action GetObject, /skills/get_object, XML GetObject)   NEW
+get_object          action GetObject          XML GetObject
 ---------------------------------------------------------------------
-What it does: picks up an object. The arm planner (on the Jetson) works
-  out the reach and grab from the object's location. Replaces grab.
+Picks up an object.
 Goal:
-  object     string    e.g. "can"
-  location   PointStamped  the BT fills this from <object>.location.
-                       Empty frame = never found, fails no_location.
-  timeout_s  float32   seconds, 0 = default
-Result:   success (bool), reason (string)
-Feedback: stage  string  "reaching", "closing", "checking"
-Fails with: invalid_goal, no_location (run search_for or is_visible
-  first), already_holding, timeout, canceled
-BT side: on success the BT writes held_object = <object>.
+  object     string         e.g. "can"
+  location   PointStamped   where it is; empty fails no_location
+  timeout_s  float32        s
+Result:
+  success    bool
+  reason     string
+Feedback:
+  stage      string         "reaching", "closing", "checking"
+Fails with: invalid_goal, no_location, already_holding, timeout,
+  canceled
 XML ports: object (required)
-From: feature/get-put-object-mocks only (Sneha, Dec 4)
-Status: mock only; BT node exists on that branch. The real version is a
-  TODO: it should hand the location to the arm planner, which would
-  drive the new arm tip targets in section 3.
 
 ---------------------------------------------------------------------
-2.6 put_object   (action PutObject, /skills/put_object, XML PutObject)   NEW
+put_object          action PutObject          XML PutObject
 ---------------------------------------------------------------------
-What it does: puts the held object down somewhere. Replaces release.
+Puts the held object down at a place.
 Goal:
-  location   string    where: a found object/place, or a named spot
-                       ("bin", "crusher", "user", "home")
-  target     PointStamped  the BT fills this from <location>.location;
-                       empty frame = look up the named spot
-  object     string    what the BT thinks is held (held_object);
-                       "" = nothing held, fails not_holding
-  timeout_s  float32   seconds, 0 = default
-Result:   success (bool), reason (string)
-Feedback: stage  string  "moving", "opening"
+  location   string         where, e.g. "bin", "crusher", "user"
+  target     PointStamped   that place's point; empty = named spot
+  object     string         what is held; "" fails not_holding
+  timeout_s  float32        s
+Result:
+  success    bool
+  reason     string
+Feedback:
+  stage      string         "moving", "opening"
 Fails with: invalid_goal, unknown_target, not_holding, wrong_object,
   timeout, canceled
-BT side: on success the BT sets held_object = "".
 XML ports: location (required)
-From: feature/get-put-object-mocks only
-Status: mock only; BT node exists on that branch.
-Note: the names are swapped compared to the other skills. Here the
-  text name is called "location" and the point is called "target"
-  (elsewhere "target" is the name and "location" is the point).
 
 ---------------------------------------------------------------------
-2.7 crush   (action Crush, /skills/crush, XML Crush)
+crush               action Crush              XML Crush
 ---------------------------------------------------------------------
-What it does: puts the held item into the can crusher and crushes it.
+Drops the held item into the crusher and crushes it.
 Goal:
-  object     string    what is being crushed, e.g. "can"
-  timeout_s  float32   seconds, 0 = default
-Result:   success (bool), reason (string)
-Feedback: stage  string  "dropping", "crushing"
-Fails with: invalid_goal, not_holding, wrong_object, crusher_unsafe
-  (safety switches said no), timeout, canceled
-BT side (Sneha's branch): on success sets held_object = "".
+  object     string         e.g. "can"
+  timeout_s  float32        s
+Result:
+  success    bool
+  reason     string
+Feedback:
+  stage      string         "dropping", "crushing"
+Fails with: invalid_goal, not_holding, wrong_object, crusher_unsafe,
+  timeout, canceled
 XML ports: object (required)
-From: main and get-put-object-mocks (same .action file)
-Status: mock only; BT node exists. The NLP data only allows empty
-  aluminum cans as the object (CRUSHABLE list in gen_tools.py).
 
 ---------------------------------------------------------------------
-2.8 is_visible   (service IsVisible, /skills/is_visible, XML IsVisible)
+is_visible          service IsVisible         XML IsVisible
 ---------------------------------------------------------------------
-What it does: yes/no, is this object in view right now?
-Request:  object  string
+Is the object in view right now?
+Request:
+  object     string
 Response:
   visible    bool
-  location   PointStamped  odom frame; only meaningful when visible.
-             The BT writes it to <object>.location.
-XML ports: object (required). Must be a Condition, never an Action.
-From: main and get-put-object-mocks (same)
-Status: mock only; BT node exists.
+  location   PointStamped   m, odom; only valid when visible
+XML ports: object (required)
 
 ---------------------------------------------------------------------
-2.9 is_at   (service IsAt, /skills/is_at, XML IsAt)
+is_at               service IsAt              XML IsAt
 ---------------------------------------------------------------------
-What it does: yes/no, has Wall-E reached the target?
+Has Wall-E reached the target?
 Request:
   target     string
-  location   PointStamped  the BT fills this from <target>.location
-  threshold  float32   meters; how close counts as "there". 0 = 0.5 m
+  location   PointStamped   where the target is
+  threshold  float32        m, 0 = 0.5
 Response:
   at         bool
-  distance   float32   meters; NaN if unknown
+  distance   float32        m, NaN if unknown
 XML ports: target (required)
-From: main and get-put-object-mocks (same)
-Status: mock only. No BT node yet.
 
 
 =====================================================================
-3. NEW ARM INTERFACE (hardware level, not a skill)
+3. ARM INTERFACE
 =====================================================================
 
-From: branch anwika/arm, commit 56aed0a "Drive the real two-arm layout
-through the ESP32 and add arm kinematics" (Dec 6). Files: hardware_api/hardware_api/arm_node.py,
-arm_kinematics.py, config/arm.yaml, docs/topics.md.
+Two arms, <side> = left or right. Code: hardware_api/arm_node.py.
+Settings: hardware_api/config/arm.yaml.
 
-This is the layer UNDER the skills. The real get_object / put_object
-would use it. Two arms, "left" and "right" (<side> below).
+Topics and services:
+  /arm/<side>/tip_target  in,  geometry_msgs/Point
+                          gripper tip goal, m, x forward, z up from
+                          base_link, y ignored
+  /arm/<side>/tip         out, geometry_msgs/Point
+                          gripper tip now, same frame
+  /arm/cmd                in,  sensor_msgs/JointState
+                          joint targets, partial messages OK
+  /arm/state              out, sensor_msgs/JointState
+  /arm/hold               service std_srvs/Trigger, stop in place
+  /gripper/set            service std_srvs/SetBool, both grippers,
+                          true = close
+  /gripper/<side>/set     service std_srvs/SetBool, one gripper
+  /gripper/state          out, sensor_msgs/JointState,
+                          left_gripper / right_gripper, 0 open, 1 closed
+  /gripper/holding        out (latched), std_msgs/Bool,
+                          true when a gripper is holding something
 
-  /arm/<side>/tip_target   topic in, geometry_msgs/Point
-      "Put this gripper tip here." Meters, measured from base_link
-      (the robot body): x forward, z up, y ignored. The kinematics
-      works out the joints. A point the arm cannot reach is ignored
-      with a warning.
-  /arm/<side>/tip          topic out, geometry_msgs/Point
-      Where that gripper tip is now (same frame and units).
-  /arm/cmd                 topic in, sensor_msgs/JointState
-      Direct joint control. Joints per side:
-        <side>_slide       meters along the L slot (0 = rear end,
-                           0.405 = bottom of the front leg)
-        <side>_shoulder    radians, 0 = forward, + = up
-                           (about +/-90 deg, ESTIMATE)
-        <side>_wrist_roll  radians (about +/-90 deg, ESTIMATE)
-      Partial messages are fine.
-  /arm/state               topic out, sensor_msgs/JointState
-  /arm/hold                service std_srvs/Trigger: stop where it is
-  /gripper/set             service std_srvs/SetBool: true = close,
-                           false = open, both grippers
-  /gripper/<side>/set      service std_srvs/SetBool: one gripper
-  /gripper/state           topic out, JointState: left_gripper,
-                           right_gripper, 0 = open, 1 = closed
-  /gripper/holding         topic out (latched), std_msgs/Bool: true
-                           when any gripper's fingers stopped on
-                           something
+Joints:
+  <side>_slide            m along the L slot, 0 = rear, 0.405 = bottom
+  <side>_shoulder         rad, 0 = forward, + = up
+  <side>_wrist_roll       rad
 
-Safety: joint and speed limits always apply. A move that would take any
-part of an arm below arm_min_height (2 cm, ESTIMATE) stops that arm.
-
-What this replaces: on main, /arm/cmd used placeholder joints
-shoulder_pan, shoulder_lift, elbow, wrist, and there was one gripper.
-The skills' HardwareClient (skills/skills/hardware.py, set_arm with a
-dict of joint angles) has not been updated for two arms or tip targets.
-
-Reach to note: the gripper reaches can height (5 cm off the floor) only
-about 0.41 to 0.75 m forward of the slot's rear end. Many sizes in
-config/arm.yaml are marked ESTIMATE.
-
-
-=====================================================================
-4. OLD SKILLS (on main and the NLP branches; removed on Sneha's branch)
-=====================================================================
-
-say   (action Say, /skills/say)
-  Speak a line as Wall-E, with an expression if an emotion is given.
-  Goal: text string; emotion string ("" = none, else one of the 7);
-        timeout_s float32.  Result: success, reason.  No feedback.
-  Fails with: invalid_goal, unknown_emotion.
-  XML: text (required), emotion (optional).
-  Removed by Sneha (Dec 4); Josh's validator calls it "deprecated".
-
-move_arm   (action MoveArm, /skills/move_arm)
-  Move the hand to a named pose or to a point.
-  Goal: pose_name string (rest, wave, grab_front, crush_drop; "" =
-        use target); target PointStamped (used when pose_name is "");
-        timeout_s float32.  Result: success, reason.  No feedback.
-  Fails with: invalid_goal, unknown_pose.
-  XML: one port, pose (required).
-  Removed by Sneha (Dec 4). Was written for one arm.
-
-grab   (action Grab, /skills/grab)
-  Pick up an object within reach.
-  Goal: object string; location PointStamped (optional; empty =
-        known spot in front of Wall-E); timeout_s float32.
-  Result: success, reason.  Feedback: stage (reaching, closing,
-  checking).  Fails with: invalid_goal, out_of_reach,
-  already_holding, not_holding (closed on nothing).
-  XML: object (required).  Replaced by get_object.
-
-release   (action Release, /skills/release)
-  Let go of the held item, optionally at a target.
-  Goal: target string ("" = where the hand is); location
-        PointStamped (optional); timeout_s float32.
-  Result: success, reason.  No feedback.  Fails with: not_holding.
-  XML: target (optional). "object=" is NOT valid.
-  Replaced by put_object.
-
-
-=====================================================================
-5. OPEN CONFLICTS (things the team still has to settle)
-=====================================================================
-
-1. Which skill list wins. main and all NLP work use the old 11 skills.
-   Sneha's branch (9 skills) is newer but not merged. Until Shrey merges
-   it, trees that run on main use Grab/Release, trees on Sneha's branch
-   use GetObject/PutObject.
-
-2. NLP is still on the old list. wall_e.yaml (monish/nlp-baseline and
-   akshat-work/model/wall_e.yaml on the Dec 5 training branch), schema.md,
-   and the generated training trees use Say, Grab, MoveArm and
-   Release, and have no GetObject or PutObject. Counted on
-   monishramj/fix-teammate-trees: 569 trees (adwaiy 299, akshat 270;
-   no monish file yet). All 569 use Say, and 264 use Grab, Release or
-   MoveArm. The generator's "failure-path" rule REQUIRES a Say or
-   Express as the last step of every tree. If Say is gone, that data needs
-   regenerating (or every fallback switched to Express).
-
-3. Say: removed (Sneha), "deprecated" (Josh's validator), still the
-   main reply skill for NLP. Also still open from the Nov 11 contract:
-   who turns NLP's text reply into audio.
-
-4. MoveArm pose vs pose_name/target. The XML had one port "pose"; the
-   action had pose_name or target. The skills contract proposed the BT
-   node maps it (named pose -> pose_name, anything else ->
-   <pose>.location as target, else unknown_pose), and NLP training
-   used pose="raised", which is not a named pose. Never built: no BT
-   node for MoveArm was ever written, and Sneha's branch drops MoveArm.
-   If waving or a rest pose is still wanted, it has no skill on the new
-   list. Josh's validator still accepts MoveArm pose=.
-
-5. Arm skills vs the new two-arm interface. get_object/put_object were
-   written as "hand the location to the arm planner" with one hand
-   (one held_object). The arm now has two sides and takes tip targets.
-   Not decided: which arm picks, whether both grip together, and who
-   converts the skill's odom-frame location into the base_link point
-   that /arm/<side>/tip_target wants.
-
-6. Emotions. Agreed set (skills contract, mocks, eyes code):
-   neutral, happy, sad, surprised, curious, confused, sleepy.
-   Josh confirmed "sleepy", not "tired" (Nov 8). Still out of date:
-     - Josh's main_bt.xml still says emotion="tired".
-     - NLP schema.md routing lists only 5 (no neutral, no sleepy),
-       marked provisional.
-     - The NLP generator drops "neutral" on purpose (it means no
-       reaction).
-
-7. Field naming in PutObject is swapped (location = name, target =
-   point) compared to NavigateTo, LookAt and IsAt (target = name,
-   location = point). Worth fixing before NLP learns it.
-
-8. BT nodes missing: Express, LookAt and IsAt have no BT node on any
-   branch, so trees using them fail to load (exit code 2), even
-   though NLP generates them.
-
-9. Josh's validator (Dec 2) still lists Grab, MoveArm and Release as
-   valid and knows nothing about GetObject/PutObject. It also accepts
-   control nodes (IfThenElse, WhileDoElse, ParallelAll...) that differ
-   from NLP's wall_e.yaml list (RoundRobin, PipelineSequence,
-   RecoveryNode, DistanceController...).
-
-10. Stop. Agreed in principle (contract section 4): no Stop skill;
-    /hardware/stop and the watchdogs handle it outside the trees. Josh's
-    main tree still has its own stop, near, is_quiet,
-    battery_sufficient and snooze nodes, with owners not confirmed.
-    Also open: whether /hardware/stop should stop the arms and crusher
-    too (today it only stops driving).
-
-11. The new arm interface (section 3) is only on anwika/arm, not on
-    main, so other branches cannot use the tip targets yet.
-
-
-=====================================================================
-6. THE NOV 11 SKILLS CONTRACT, CHECKED AGAINST TODAY
-=====================================================================
-
-From: docs/skills-contract.md (anwika, Nov 10), the proposals for the
-Nov 11 software meeting. That file now just points here. Each item is
-marked CURRENT (still true), OUTDATED (overtaken by newer work) or
-OPEN (never settled).
-
-6.1 Emotion labels                                          CURRENT
-  Everyone uses these 7: neutral, happy, sad, surprised, curious,
-  confused, sleepy. The eyes code (hardware_api expressions.py), the
-  mocks and express all accept exactly these; anything else fails with
-  unknown_emotion. Josh confirmed sleepy replaces tired (Nov 8).
-  Not yet followed everywhere: see conflict 6 in section 5.
-  (The contract said say accepts them too; say is now removed on
-  Sneha's branch.)
-
-6.2 Blackboard                                              CURRENT
-  Skills never touch the blackboard. They return data in their result
-  and the BT node writes it:
-    search_for(object) result location  -> BT writes <object>.location
-    is_visible(object) success          -> BT writes <object>.location
-    navigate_to, look_at, is_at, get_object (was grab) -> BT reads
-      <name>.location and sends it in the goal
-    put_object -> BT reads <location>.location and held_object
-  Locations are PointStamped in the odom frame; empty frame = not
-  given. "user" and named places (home, and on Sneha's branch bin and
-  crusher) come from the BT's world state, not from a search.
-  New since the contract: held_object (Sneha, Dec 4), a text key the BT
-  sets after get_object and clears after put_object and crush.
-  NLP's schema.md still says "SearchFor writes"; same meaning, old
-  wording.
-
-6.3 MoveArm input                                           OUTDATED
-  The contract proposed the BT node maps NLP's single "pose" port onto
-  pose_name (rest, wave, grab_front, crush_drop) or <pose>.location as
-  target, failing with unknown_pose, and asked whether pose="raised"
-  from the NLP data should be removed or added. Never built, and
-  Sneha's branch removes move_arm entirely (the arm planner now plans
-  from get_object / put_object locations). Still open: whether named
-  poses like wave or rest need a skill again. See conflict 4.
-
-6.4 Stop                                                    CURRENT
-  There is no Stop skill and the LLM never generates one. Stopping is
-  a safety function outside the trees:
-    /hardware/stop stops driving immediately (exists).
-    The drive watchdog stops the robot if commands stop arriving, and
-    the ESP32 stops on link loss (both exist).
-    Josh's main tree calls stop through its own node.
-  Still open: whether /hardware/stop should also stop arms and crusher.
-
-6.5 Josh's main tree nodes                                  OPEN
-  Proposed owners, never confirmed:
-    stop                BT node calls the existing /hardware/stop
-    near                Integration publishes /ultrasonic/front
-                        (sensor_msgs/Range, sensors_node; done, mock +
-                        ESP32); BT writes the condition
-    battery_sufficient  Integration publishes /battery
-                        (sensor_msgs/BatteryState, sensors_node; done,
-                        mock + ESP32); BT writes the condition
-    is_quiet            NLP, from mic input /audio/mic
-    snooze              BT, from express(sleepy) + stop driving
-  Josh's main_bt.xml still uses say(emotion="tired") for snooze; with
-  say removed it should be express(sleepy).
-
-6.6 Still to agree (from the contract)                      OPEN
-  - Who turns NLP's text reply into audio, and what audio format.
-    Even more open now that say is removed.
-  - Who builds the URDF from mech's CAD: partly done. anwika's URDF v0
-    and the Dec 6 arm update exist, many sizes still ESTIMATE.
-  - Which branch everyone builds on until Shrey merges to main: still
-    open, and now main, Sneha's branch and the NLP branches each have a
-    different skill list.
+Limits:
+  Joint and speed limits from arm.yaml.
+  The arm stops if any part would go below arm_min_height (0.02 m).
+  Unreachable tip targets are ignored.
