@@ -289,7 +289,7 @@
     "id": "akshat-022",
     "request": "Please locate my glasses, point your camera at them, and tell me.",
     "description": "find the glasses, look at them, and say something",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"glasses\" />\n                    <SearchFor object=\"glasses\" />\n                </Fallback>\n                <LookAt target=\"glasses\" />\n            </Sequence>\n            <Say text=\"Wall-E couldn't look that way!\" />\n        </Fallback>\n    </BehaviorTree>\n</root>",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"glasses\" />\n                    <SearchFor object=\"glasses\" />\n                </Fallback>\n                <LookAt target=\"glasses\" />\n                <Say text=\"I found your glasses!\" />\n            </Sequence>\n            <Say text=\"Wall-E couldn't look that way!\" />\n        </Fallback>\n    </BehaviorTree>\n</root>",
     "primary": "look",
     "archetype": "find_then_look",
     "object": "glasses",

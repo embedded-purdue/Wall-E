@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Write each example's tree_xml to its own <id>.xml file for easy viewing.
+"""Write one example's tree_xml to <id>.xml for easy viewing.
 
-  view_xml.py [json_file] [-o out_dir] [--force]
-  Existing <id>.xml files are left untouched unless --force is given.
-  default json_file: training/walle/generated/akshat.json
-  default out_dir:   training/walle/generated/xml/<json stem>/
+  view_xml.py <person> <id> [-o out_dir]
+  person: name of the json file in training/walle/generated (e.g. akshat, adwaiy)
+  id:     the example id, e.g. akshat-042 (a bare number like 42 also works)
+  default out_dir: training/walle/generated/xml/<person>/
 """
-import argparse, json
+import argparse, json, sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
@@ -15,31 +15,32 @@ GEN = REPO / "training/walle/generated"
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("json_file", nargs="?", default=str(GEN / "akshat.json"))
+    ap.add_argument("person", help="json file stem, e.g. akshat or adwaiy")
+    ap.add_argument("id", help="example id, e.g. akshat-042 or just 42")
     ap.add_argument("-o", "--out-dir", default=None)
-    ap.add_argument("-f", "--force", action="store_true", help="overwrite existing .xml files")
     args = ap.parse_args()
 
-    src = Path(args.json_file)
-    out = Path(args.out_dir) if args.out_dir else GEN / "xml" / src.stem
-    out.mkdir(parents=True, exist_ok=True)
+    src = GEN / f"{args.person}.json"
+    if not src.exists():
+        sys.exit(f"no such file: {src}")
+
+    tree_id = args.id
+    if tree_id.isdigit():
+        tree_id = f"{args.person}-{int(tree_id):03d}"
 
     items = json.loads(src.read_text())
-    n = skipped = 0
-    for item in items:
-        xml = item.get("tree_xml")
-        if not xml:
-            print(f"skip {item.get('id', '?')}: no tree_xml")
-            continue
-        dest = out / f"{item['id']}.xml"
-        if dest.exists() and not args.force:
-            skipped += 1
-            continue
-        # "--" is illegal inside an XML comment, and a trailing "-" would form "--->"
-        req = " ".join(item.get("request", "").split()).replace("--", "- -").rstrip("-")
-        dest.write_text(f"<!-- request: {req} -->\n" + xml.rstrip() + "\n")
-        n += 1
-    print(f"wrote {n} xml files to {out} ({skipped} already existed, skipped)")
+    item = next((x for x in items if x.get("id") == tree_id), None)
+    if item is None:
+        sys.exit(f"id {tree_id} not found in {src.name}")
+    xml = item.get("tree_xml")
+    if not xml:
+        sys.exit(f"{tree_id} has no tree_xml")
+
+    out = Path(args.out_dir) if args.out_dir else GEN / "xml" / args.person
+    out.mkdir(parents=True, exist_ok=True)
+    dest = out / f"{tree_id}.xml"
+    dest.write_text(xml.rstrip() + "\n")
+    print(f"wrote {dest}")
 
 
 if __name__ == "__main__":
