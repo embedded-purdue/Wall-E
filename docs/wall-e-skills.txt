@@ -1,6 +1,8 @@
 WALL-E SKILLS: WHAT EACH ONE IS, ITS INPUTS AND OUTPUTS, AND WHERE BRANCHES DISAGREE
 Checked Dec 6, 2026 against every branch on GitHub (after git fetch --all),
-PR #4, and the unpushed commit on anwika/esp32-link (56aed0a).
+PR #4, and the arm commit 56aed0a (now on branch anwika/arm).
+This file replaces docs/skills-contract.md (the Nov 11 meeting
+proposals); its still-useful parts are in section 6.
 
 
 =====================================================================
@@ -70,8 +72,10 @@ Branches checked and what they hold for skills:
                                     NLP training data generator: old 11
                                     skills, akshat-work/model/wall_e.yaml
   anwika/esp32-link                 docs/skills-contract.md (Nov 10
-                                    meeting proposals) + new arm interface
-                                    (unpushed, section 3)
+                                    meeting proposals, merged into
+                                    section 6 of this file)
+  anwika/arm                        new arm interface (section 3) and
+                                    this file
   PR #4 (Ayush)                     ESP32 link code only, no skills
   adwaiy/*, baseline-scores/akshat, monish/sherpa-onnx,
   noise-cancellation, feature/hw-api-driving-basics
@@ -254,9 +258,8 @@ Status: mock only. No BT node yet.
 3. NEW ARM INTERFACE (hardware level, not a skill)
 =====================================================================
 
-From: anwika/esp32-link, commit 56aed0a "Drive the real two-arm layout
-through the ESP32 and add arm kinematics" (Dec 6). NOT PUSHED YET, so
-nobody else can see it. Files: hardware_api/hardware_api/arm_node.py,
+From: branch anwika/arm, commit 56aed0a "Drive the real two-arm layout
+through the ESP32 and add arm kinematics" (Dec 6). Files: hardware_api/hardware_api/arm_node.py,
 arm_kinematics.py, config/arm.yaml, docs/topics.md.
 
 This is the layer UNDER the skills. The real get_object / put_object
@@ -409,5 +412,81 @@ release   (action Release, /skills/release)
     Also open: whether /hardware/stop should stop the arms and crusher
     too (today it only stops driving).
 
-11. The new arm commit (section 3) is not pushed, so the rest of the
-    team cannot see the tip target interface yet.
+11. The new arm interface (section 3) is only on anwika/arm, not on
+    main, so other branches cannot use the tip targets yet.
+
+
+=====================================================================
+6. THE NOV 11 SKILLS CONTRACT, CHECKED AGAINST TODAY
+=====================================================================
+
+From: docs/skills-contract.md (anwika, Nov 10), the proposals for the
+Nov 11 software meeting. That file now just points here. Each item is
+marked CURRENT (still true), OUTDATED (overtaken by newer work) or
+OPEN (never settled).
+
+6.1 Emotion labels                                          CURRENT
+  Everyone uses these 7: neutral, happy, sad, surprised, curious,
+  confused, sleepy. The eyes code (hardware_api expressions.py), the
+  mocks and express all accept exactly these; anything else fails with
+  unknown_emotion. Josh confirmed sleepy replaces tired (Nov 8).
+  Not yet followed everywhere: see conflict 6 in section 5.
+  (The contract said say accepts them too; say is now removed on
+  Sneha's branch.)
+
+6.2 Blackboard                                              CURRENT
+  Skills never touch the blackboard. They return data in their result
+  and the BT node writes it:
+    search_for(object) result location  -> BT writes <object>.location
+    is_visible(object) success          -> BT writes <object>.location
+    navigate_to, look_at, is_at, get_object (was grab) -> BT reads
+      <name>.location and sends it in the goal
+    put_object -> BT reads <location>.location and held_object
+  Locations are PointStamped in the odom frame; empty frame = not
+  given. "user" and named places (home, and on Sneha's branch bin and
+  crusher) come from the BT's world state, not from a search.
+  New since the contract: held_object (Sneha, Dec 4), a text key the BT
+  sets after get_object and clears after put_object and crush.
+  NLP's schema.md still says "SearchFor writes"; same meaning, old
+  wording.
+
+6.3 MoveArm input                                           OUTDATED
+  The contract proposed the BT node maps NLP's single "pose" port onto
+  pose_name (rest, wave, grab_front, crush_drop) or <pose>.location as
+  target, failing with unknown_pose, and asked whether pose="raised"
+  from the NLP data should be removed or added. Never built, and
+  Sneha's branch removes move_arm entirely (the arm planner now plans
+  from get_object / put_object locations). Still open: whether named
+  poses like wave or rest need a skill again. See conflict 4.
+
+6.4 Stop                                                    CURRENT
+  There is no Stop skill and the LLM never generates one. Stopping is
+  a safety function outside the trees:
+    /hardware/stop stops driving immediately (exists).
+    The drive watchdog stops the robot if commands stop arriving, and
+    the ESP32 stops on link loss (both exist).
+    Josh's main tree calls stop through its own node.
+  Still open: whether /hardware/stop should also stop arms and crusher.
+
+6.5 Josh's main tree nodes                                  OPEN
+  Proposed owners, never confirmed:
+    stop                BT node calls the existing /hardware/stop
+    near                Integration publishes /ultrasonic/front
+                        (sensor_msgs/Range, sensors_node; done, mock +
+                        ESP32); BT writes the condition
+    battery_sufficient  Integration publishes /battery
+                        (sensor_msgs/BatteryState, sensors_node; done,
+                        mock + ESP32); BT writes the condition
+    is_quiet            NLP, from mic input /audio/mic
+    snooze              BT, from express(sleepy) + stop driving
+  Josh's main_bt.xml still uses say(emotion="tired") for snooze; with
+  say removed it should be express(sleepy).
+
+6.6 Still to agree (from the contract)                      OPEN
+  - Who turns NLP's text reply into audio, and what audio format.
+    Even more open now that say is removed.
+  - Who builds the URDF from mech's CAD: partly done. anwika's URDF v0
+    and the Dec 6 arm update exist, many sizes still ESTIMATE.
+  - Which branch everyone builds on until Shrey merges to main: still
+    open, and now main, Sneha's branch and the NLP branches each have a
+    different skill list.
