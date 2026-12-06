@@ -76,13 +76,41 @@ Channel map (electrical to fill in):
 | ? | head tilt | | | |
 | ? | left eye | | | |
 | ? | right eye | | | |
-| ? | gripper (if it is a servo) | | | |
+| ? | left gripper | | | |
+| ? | left wrist roll | | | |
+| ? | right gripper | | | |
+| ? | right wrist roll | | | |
 
 Our side: `move_head`, `set_eyes` and `set_gripper` turn angles and expressions into these `P` messages (`hardware_api/servo.py`). The channel numbers and pulse widths in `config/esp32.yaml` are placeholders until this map is filled in.
 
 ## Arm and crusher (draft, Nov 18)
 
 The arm joints and the crusher are DC motors on RoboClaws, like the treads. The arm's motion is planned on the Jetson (Shrey's decision): our code moves each joint a small step at a time at a safe speed, so the ESP32 only ever gets "go to this position" commands and never plans a path itself.
+
+### What the arms look like (updated Dec 6)
+
+Wall-E has two arms, left and right, mirror images of each other. Each arm has:
+
+| Joint | What moves | Driven by | Message |
+| --- | --- | --- | --- |
+| slide | the shoulder slides along an upside-down L-shaped slot on the side of the body (230 mm forward, then 175 mm down) | Yellow Jacket motor with encoder, on a RoboClaw | `A` / `J` |
+| shoulder | the arm swings up and down at the shoulder (about +/-90 degrees) | Yellow Jacket motor with encoder, on a RoboClaw | `A` / `J` |
+| wrist roll | the gripper turns about the arm's long axis (about +/-90 degrees) | servo on the Maestro | `P` / `Q` |
+| gripper | the fingers open and close | servo on the Maestro | `P` / `Q` |
+
+That is four arm motors, which matches "Arm 1 to 4" on the power diagram. **Our guess** at the order of the values in `A` and `J`:
+
+```
+A <left slide> <left shoulder> <right slide> <right shoulder>
+```
+
+and at the Maestro channels: left gripper 4, left wrist roll 5, right gripper 6, right wrist roll 7 (head and eyes are 0 to 3). All of these, plus the gearing below, live in one file on our side, `hardware_api/config/arm.yaml`, so changing them is a one-line edit. Please tell us the real order and channels.
+
+The firmware does not need to know anything about the arm's shape: it only holds each motor at the encoder count we send. Our code turns millimeters and angles into counts using these guesses:
+
+- slide: 5281.1 counts per motor output turn (same motor as the treads) and 40 mm of slide per turn (a 20-tooth GT2 belt pulley), so 132027.5 counts per meter.
+- shoulder: no extra gearing after the motor, so 840.5 counts per radian.
+- right arm motors turn the opposite way from the left ones (mirror image).
 
 | Jetson sends | ESP32 replies | Meaning |
 | --- | --- | --- |
@@ -93,12 +121,19 @@ The arm joints and the crusher are DC motors on RoboClaws, like the treads. The 
 
 Rules:
 
-1. **Arm encoders read 0 at boot.** The firmware zeroes them on power-up, so the arm must be at its home pose then. Our code turns counts into joint angles (`arm_counts_per_rad` in `config/esp32.yaml`).
+1. **Arm encoders read 0 at boot.** The firmware zeroes them on power-up, so the arm must be at its home pose then. Our code turns counts into slide distance and joint angles (`arm_counts_per_unit` in `config/arm.yaml`).
 2. **The arm holds on silence.** Stop-on-silence stops the treads and the crusher, not the arm: an arm motor going limp could drop the arm. `S` also stops the crusher but leaves the arm holding.
 3. **Crusher interlock in the firmware too.** `C` with a duty above 0 is refused with `ERR interlock` unless chamber closed, lock engaged and contents OK all read 1, and the crusher stops at once if any of them opens while it runs. Our code checks the same switches first.
 4. Our code caps the crusher at 60% duty for now; the firmware should cap it too.
 
-Open questions for electrical: which RoboClaw and channel is each arm motor and the crusher, and in what order should `A` list the arm motors? How many counts per joint revolution (gearing after the motor)? Should the arm be homed with limit switches instead of "power up at home"? Which ESP32 pins are the four switches, and are they active-low? Is the gripper finger switch going in?
+Open questions for electrical and mechanical:
+
+1. Which RoboClaw and channel is each arm motor and the crusher, and is the `A` order above OK?
+2. How does the slide motor move the shoulder along the L (belt, chain, lead screw, rack)? How far does the shoulder move per motor output turn?
+3. Is the shoulder motor geared after its output shaft (gears, belt, chain)? What ratio?
+4. Which Maestro channels are the wrist rolls and grippers, and what pulse widths give -90 degrees, +90 degrees, gripper open and gripper closed?
+5. Should the arm be homed with limit switches (for example one at the rear end of each slot) instead of "power up at home"? Home is currently: shoulder at the rear end of the slot, arm pointing straight forward.
+6. Which ESP32 pins are the four switches, and are they active-low? Is the gripper finger switch going in, and on one gripper or both? (`I` has one gripper switch so far.)
 
 ## Safety rules we are asking the firmware to follow
 

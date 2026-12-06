@@ -29,13 +29,14 @@ Other commands (`peripherals.launch.py`, one node each, all mock backends for no
 - `play_audio(clip)`: publish `/audio/play` (`std_msgs/String`, clip name or path). `/audio/stop` (`std_srvs/Trigger`) cuts it; `/audio/playing` (`std_msgs/Bool`, latched) shows when it is playing. (`audio_node`)
 - `get_audio()`: subscribe `/audio/mic` (`std_msgs/UInt8MultiArray`): raw PCM, signed 16-bit little-endian, mono, `sample_rate` Hz, one `chunk_ms` chunk per message. (`audio_node`)
 - `get_rgbd()`: subscribe `/camera/color/image_raw` (rgb8), `/camera/depth/image_raw` (32FC1, meters, NaN = no reading) and `/camera/color/camera_info`. Color and depth share a timestamp. (`camera_node`)
-- `set_arm(pose)`: publish `/arm/cmd` (`sensor_msgs/JointState`, radians, names from `arm_joint_names`, partial messages are fine). State on `/arm/state`. `/arm/hold` (`std_srvs/Trigger`) stops it where it is. (`arm_node`)
-- `set_gripper(close)`: call `/gripper/set` (`std_srvs/SetBool`; true closes, false opens). It returns at once. Position on `/gripper/state` (0 open, 1 closed); `/gripper/holding` (`std_msgs/Bool`, latched) is true when the fingers are stopped by an object. (`arm_node`)
+- `set_arm(pose)`: publish `/arm/cmd` (`sensor_msgs/JointState`; `<side>_slide` in m, `<side>_shoulder` and `<side>_wrist_roll` in rad, for `left` and `right`; partial messages are fine), or publish a gripper-tip point to `/arm/<side>/tip_target` (`geometry_msgs/Point`, m, x forward, z up) and the kinematics (`hardware_api/arm_kinematics.py`) works out the joints. State on `/arm/state` and `/arm/<side>/tip`. `/arm/hold` (`std_srvs/Trigger`) stops it where it is. (`arm_node`)
+- `set_gripper(close)`: call `/gripper/set` (`std_srvs/SetBool`; true closes, false opens; both grippers) or `/gripper/<side>/set` (one). It returns at once. Position on `/gripper/state` (`left_gripper`, `right_gripper`; 0 open, 1 closed); `/gripper/holding` (`std_msgs/Bool`, latched) is true when the fingers are stopped by an object. (`arm_node`)
 - `run_crusher()`: call `/crusher/run` (`std_srvs/Trigger`). It returns `success=false` with the reason unless the chamber is closed, the hardware lock is engaged and the contents are OK. It returns as soon as the cycle starts; `/crusher/running` and `/crusher/result` (both latched) report progress. `/crusher/stop` aborts. A running cycle is aborted if any safety input goes false or cannot be read. (`crusher_node`)
 
 Software limits on these (enforced in code, not by the hardware):
 
-- Joint angles are clamped to the limits in `config/peripherals.yaml` and move no faster than `*_max_speed`. Non-finite angles are ignored.
+- Joint angles are clamped to the limits in `config/peripherals.yaml` (head, eyes) and `config/arm.yaml` (arms) and move no faster than `*_max_speed`. Non-finite angles are ignored.
+- An arm move that would take any part of the arm below `arm_min_height` (the ground) stops the arm where it is, with a warning.
 - Arm, head and eye servos hold their last target when commands stop; only the crusher has a safety interlock.
 - The mock crusher starts unsafe and refuses until its `mock_*` parameters are set true.
 - The global `/hardware/stop` only stops driving. Whether it should also stop the arm and crusher is open (see `docs/peripherals-open-questions.md`).
@@ -47,7 +48,7 @@ Robot model: `urdf/wall_e.urdf` (v0, placeholder sizes; frame and joint names ma
 Backends (`backend` parameter):
 
 - `mock`: pretend wheels, no hardware.
-- `esp32`: real hardware through the ESP32-S3 over UART, using the draft message format in `docs/esp32-protocol.md`: treads (`drive_node`), head and eye servos (`head_eyes_node`), arm motors and gripper servo (`arm_node`), crusher motor and its safety switches (`crusher_node`), battery and ultrasonics (`sensors_node`). There is one serial port, so run these together: `ros2 launch hardware_api esp32.launch.py` (settings and placeholder channels, arm gearing and crusher speed in `config/esp32.yaml`).
+- `esp32`: real hardware through the ESP32-S3 over UART, using the draft message format in `docs/esp32-protocol.md`: treads (`drive_node`), head and eye servos (`head_eyes_node`), arm motors, wrist-roll and gripper servos (`arm_node`), crusher motor and its safety switches (`crusher_node`), battery and ultrasonics (`sensors_node`). There is one serial port, so run these together: `ros2 launch hardware_api esp32.launch.py` (settings, placeholder channels and crusher speed in `config/esp32.yaml`; everything about the arm in `config/arm.yaml`).
 
 Bench test the treads without ROS (spins each tread slowly and prints encoder counts):
 
@@ -83,4 +84,4 @@ ros2 topic echo /odom
 ros2 service call /hardware/stop std_srvs/srv/Trigger
 ```
 
-Robot parameters are in `config/drive.yaml` and `config/peripherals.yaml`. The current values are placeholders until electrical and mechanical give real ones.
+Robot parameters are in `config/drive.yaml`, `config/peripherals.yaml` and `config/arm.yaml`. The current values are placeholders until electrical and mechanical give real ones.

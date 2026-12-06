@@ -57,14 +57,47 @@ class MockJointBackend(JointBackend):
     return dict(self._positions)
 
 
+class CompositeJointBackend(JointBackend):
+  """Several backends behind one, each owning some joints (e.g. arm motors plus servos)."""
+
+  def __init__(self, parts: list[tuple[JointBackend, list[str]]]):
+    self._owner: dict[str, JointBackend] = {}
+    for backend, names in parts:
+      for name in names:
+        if name in self._owner:
+          raise ValueError(f'joint {name} is in two backends')
+        self._owner[name] = backend
+    self._parts = [backend for backend, _ in parts]
+
+  def set_positions(self, positions: dict[str, float]) -> None:
+    unknown = [name for name in positions if name not in self._owner]
+    if unknown:
+      raise KeyError(f'no backend for joint(s) {unknown}')
+    for part in self._parts:
+      mine = {n: a for n, a in positions.items() if self._owner[n] is part}
+      if mine:
+        part.set_positions(mine)
+
+  def read_positions(self) -> dict[str, float]:
+    merged: dict[str, float] = {}
+    for part in self._parts:
+      merged.update(part.read_positions())
+    return merged
+
+
 class JointController:
   """Clamps targets to joint limits and slews toward them at a capped speed.
 
   command() sets targets; step() moves the commanded position toward the targets
   by at most max_speed * dt and sends it to the backend. Joints start at home.
+
+  guard, if given, says whether a set of joint positions is safe (for the arm: off the
+  ground). A step that would go from a safe pose to an unsafe one is not taken: the
+  joints stop where they are (hold) and `blocked` is True until the next command.
   """
 
-  def __init__(self, backend: JointBackend, specs: list[JointSpec], clock=time.monotonic):
+  def __init__(self, backend: JointBackend, specs: list[JointSpec], clock=time.monotonic,
+               guard=None):
     if not specs:
       raise ValueError('at least one joint is required')
     names = [spec.name for spec in specs]
@@ -76,6 +109,8 @@ class JointController:
     self._targets = {spec.name: spec.home for spec in specs}
     self._commanded = dict(self._targets)
     self._last_step = None
+    self._guard = guard
+    self.blocked = False
 
   @property
   def names(self) -> list[str]:
@@ -93,6 +128,7 @@ class JointController:
     for name, angle in targets.items():
       if math.isfinite(angle):
         self._targets[name] = self._specs[name].clamp(angle)
+    self.blocked = False
     return dict(self._targets)
 
   def hold(self) -> None:
@@ -104,10 +140,16 @@ class JointController:
     now = self._clock()
     dt = 0.0 if self._last_step is None else max(0.0, now - self._last_step)
     self._last_step = now
+    nxt = dict(self._commanded)
     for name, target in self._targets.items():
       limit = self._specs[name].max_speed * dt
-      delta = target - self._commanded[name]
-      self._commanded[name] += max(-limit, min(limit, delta))
+      delta = target - nxt[name]
+      nxt[name] += max(-limit, min(limit, delta))
+    if self._guard is not None and not self._guard(nxt) and self._guard(self._commanded):
+      self.blocked = True
+      self.hold()
+    else:
+      self._commanded = nxt
     self._backend.set_positions(dict(self._commanded))
     return dict(self._commanded)
 

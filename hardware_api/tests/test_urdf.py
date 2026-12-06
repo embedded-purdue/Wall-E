@@ -31,10 +31,21 @@ def test_head_and_eye_joints_match_head_eyes_node():
 
 
 def test_arm_joints_and_limits_match_config():
-  params = yaml.safe_load((ROOT / 'config' / 'peripherals.yaml').read_text())['arm_node']['ros__parameters']
+  params = yaml.safe_load((ROOT / 'config' / 'arm.yaml').read_text())['arm_node']['ros__parameters']
   for name, lo, hi in zip(params['arm_joint_names'], params['arm_min'], params['arm_max']):
     limit = JOINTS[name].find('limit')
     assert float(limit.get('lower')) == lo and float(limit.get('upper')) == hi
+
+
+def test_arm_lengths_match_config():
+  params = yaml.safe_load((ROOT / 'config' / 'arm.yaml').read_text())['arm_node']['ros__parameters']
+  for side in params['arm_sides']:
+    wrist = JOINTS[f'{side}_wrist_roll'].find('origin').get('xyz').split()
+    tip = JOINTS[f'{side}_gripper_to_tip'].find('origin').get('xyz').split()
+    slide = JOINTS[f'{side}_slide'].find('origin').get('xyz').split()
+    assert float(wrist[0]) == params['arm_length']
+    assert float(tip[0]) == params['gripper_length']
+    assert float(slide[2]) == params['slot_height']
 
 
 def test_head_limits_match_config():

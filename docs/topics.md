@@ -42,14 +42,19 @@ Status: Nov 10, 2026, from `hardware_api` (all nodes on mock backends for now). 
 
 ## Arm and gripper (`arm_node`)
 
+Two arms, `left` and `right`. Settings and limits: `hardware_api/config/arm.yaml`.
+
 | Name | Kind | Type | Notes |
 | --- | --- | --- | --- |
-| `/arm/cmd` | topic, in | `sensor_msgs/JointState` | Joints `shoulder_pan`, `shoulder_lift`, `elbow`, `wrist` (placeholders until mech decides the arm), radians. |
+| `/arm/cmd` | topic, in | `sensor_msgs/JointState` | Joints `<side>_slide` (m along the L slot, 0 = rear), `<side>_shoulder` (rad, 0 = forward, + = up), `<side>_wrist_roll` (rad). Partial messages are fine. |
+| `/arm/<side>/tip_target` | topic, in | `geometry_msgs/Point` | Put that gripper tip here: m, x forward and z up from `base_link`, y ignored. Unreachable points are ignored with a warning. |
+| `/arm/<side>/tip` | topic, out | `geometry_msgs/Point` | Where that gripper tip is now (same frame). |
 | `/arm/state` | topic, out | `sensor_msgs/JointState` | |
 | `/arm/hold` | service | `std_srvs/Trigger` | Stop where it is. |
-| `/gripper/set` | service | `std_srvs/SetBool` | true = close, false = open. |
-| `/gripper/state` | topic, out | `sensor_msgs/JointState` | `gripper`, 0 open to 1 closed. |
-| `/gripper/holding` | topic, out (latched) | `std_msgs/Bool` | True when the fingers stopped on an object. |
+| `/gripper/set` | service | `std_srvs/SetBool` | Every gripper: true = close, false = open. |
+| `/gripper/<side>/set` | service | `std_srvs/SetBool` | One gripper. |
+| `/gripper/state` | topic, out | `sensor_msgs/JointState` | `left_gripper`, `right_gripper`, 0 open to 1 closed. |
+| `/gripper/holding` | topic, out (latched) | `std_msgs/Bool` | True when any gripper's fingers stopped on an object. |
 
 ## Crusher (`crusher_node`)
 
@@ -81,5 +86,5 @@ The full frame tree, joints and limits are in `hardware_api/urdf/wall_e.urdf` (v
 ## Not decided yet
 
 - How many ultrasonic sensors and where (one `front` placeholder for now).
-- Real arm joint names and limits (waiting on mech).
+- The arm's shoulder swing range, wrist roll range and slide gearing are estimates (see `config/arm.yaml`).
 - Real sizes and positions in the URDF, from mech's CAD.

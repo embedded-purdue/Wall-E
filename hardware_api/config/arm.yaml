@@ -1,0 +1,80 @@
+# Arm and gripper settings, used on both backends (mock and esp32). This is the ONE place
+# for the arm's sizes, limits, motor gearing and servo channels; the launch files load it
+# next to peripherals.yaml / esp32.yaml (which only pick the backend and serial port).
+#
+# Every line marked ESTIMATE is a guess until electrical or mechanical confirm it.
+# Lines marked MEASURED come from anwika's Onshape measurements (Dec 5, 2026).
+#
+# Units: meters for the slide and all sizes, radians for the shoulder and wrist roll,
+# seconds for time. The side plane is x forward, z up, from base_link (on the ground
+# between the treads); see hardware_api/arm_kinematics.py.
+#
+# Each arm (left and right, mirror images) has:
+#   <side>_slide        shoulder sliding along the upside-down L slot (DC motor, RoboClaw)
+#   <side>_shoulder     arm swinging up/down at the shoulder (DC motor, RoboClaw)
+#   <side>_wrist_roll   gripper turning about the arm's long axis (servo, Maestro)
+#   plus a gripper that opens and closes (servo, Maestro)
+
+arm_node:
+  ros__parameters:
+    control_rate_hz: 50.0
+    arm_sides: [left, right]
+
+    # ---- Joints (one entry per joint, same order in every list) ----------------------
+    arm_joint_names: [left_slide, left_shoulder, left_wrist_roll,
+                      right_slide, right_shoulder, right_wrist_roll]
+    # slide: 0 = rear end of the top leg ... 0.405 = bottom of the front leg (0.230 + 0.175, MEASURED)
+    # shoulder: 0 = pointing forward, +1.5708 = straight up, -1.5708 = straight down (ESTIMATE: about +/-90 deg)
+    # wrist roll: ESTIMATE +/-90 deg
+    arm_min: [0.0, -1.5708, -1.5708, 0.0, -1.5708, -1.5708]
+    arm_max: [0.405, 1.5708, 1.5708, 0.405, 1.5708, 1.5708]
+    # Software speed limits (m/s for the slide, rad/s otherwise). ESTIMATE: slow on purpose.
+    arm_max_speed: [0.05, 0.5, 1.5, 0.05, 0.5, 1.5]
+    # Home ("rest") pose: rear of the slot, arm pointing forward, gripper level. ESTIMATE.
+    # The firmware zeroes the motor encoders at power-up, so the arm MUST be at home then.
+    arm_home: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+    # ---- Sizes for the kinematics (meters) ------------------------------------------
+    slot_rear_x: 0.0          # ESTIMATE: how far forward of base_link the slot's rear end is
+    slot_height: 0.424056     # MEASURED (Dec 6): top leg of the slot above the ground
+    slot_length: 0.230        # MEASURED: top (horizontal) leg
+    slot_drop: 0.175          # MEASURED: front (vertical) leg, so its bottom is ~0.249 m up
+    arm_length: 0.420367      # MEASURED (Onshape): shoulder pivot to wrist. May really be ~0.3845 center
+                              # to center; re-measure on the physical arm.
+    gripper_length: 0.132282  # MEASURED (at least): wrist to fingertips
+    arm_min_height: 0.02      # ESTIMATE: keep every part of the arm at least 2 cm above the ground
+    gripper_gap_min: 0.018635 # MEASURED: fingertip gap fully closed
+    gripper_gap_max: 0.071476 # MEASURED: fingertip gap fully open (objects wider than this won't fit)
+
+    # ---- Motors on the RoboClaws (esp32 backend) -------------------------------------
+    # Order of the values in the `A` and `J` messages. ESTIMATE until electrical picks
+    # which RoboClaw channel is which ("Arm 1 to 4" on the power diagram).
+    arm_motor_joints: [left_slide, left_shoulder, right_slide, right_shoulder]
+    # Encoder counts per meter (slide) or per radian (shoulder), same order as arm_motor_joints.
+    # ESTIMATE: goBILDA Yellow Jacket, 5281.1 counts per output-shaft turn (electrical's drive number).
+    #   slide:    a 20-tooth GT2 belt pulley moves 0.040 m per turn -> 5281.1 / 0.040 = 132027.5 counts/m
+    #   shoulder: no extra gearing after the motor -> 5281.1 / (2 pi) = 840.5 counts/rad
+    # The right arm is a mirror image, so its motors are guessed to turn the other way (negative).
+    arm_counts_per_unit: [132027.5, 840.5, -132027.5, -840.5]
+
+    # ---- Servos on the Maestro (esp32 backend) ---------------------------------------
+    # ESTIMATE: channels 0-3 are the head and eyes, so the arm servos take 4-7.
+    # Pulse widths start narrow (1000-2000 us) so nothing hits a hard stop; a standard
+    # servo may only turn about +/-45 deg over that range, so electrical should measure
+    # the pulse widths for -90 and +90 deg and put them here.
+    arm_servo_joints: [left_wrist_roll, right_wrist_roll]
+    arm_servo_channels: [5, 7]
+    arm_servo_min_us: [1000.0, 1000.0]   # pulse at the joint's arm_min
+    arm_servo_max_us: [2000.0, 2000.0]   # pulse at the joint's arm_max
+
+    gripper_names: [left, right]
+    gripper_channels: [4, 6]
+    gripper_open_us: [1200.0, 1200.0]    # ESTIMATE
+    gripper_closed_us: [1800.0, 1800.0]  # ESTIMATE
+    # Finger switch (`gripper_contact` in the `I` reply) for gripper_names[0] only; the
+    # protocol has one such switch so far. true once it is fitted.
+    gripper_use_contact: false
+
+    # ---- Mock backend only -----------------------------------------------------------
+    mock_object_present: false     # simulate an object between the fingers
+    mock_gripper_close_time: 1.0   # s from open to fully closed

@@ -49,24 +49,10 @@ head_eyes_node:
 
 arm_node:
   ros__parameters:
-    backend: esp32               # arm motors via `A`/`J`, gripper servo via `P`
+    backend: esp32               # arm motors via `A`/`J`, wrist-roll and gripper servos via `P`
     esp32_port: /dev/ttyTHS1
     esp32_baud: 115200
-    control_rate_hz: 50.0
-    arm_joint_names: [shoulder_pan, shoulder_lift, elbow, wrist]
-    arm_min: [-1.5, -0.5, 0.0, -1.5]
-    arm_max: [1.5, 1.5, 2.5, 1.5]
-    arm_max_speed: [1.0, 1.0, 1.5, 2.0]
-    arm_home: [0.0, 0.0, 0.0, 0.0]
-    # Encoder counts per joint radian, one per arm motor in the firmware's `A` order.
-    # TODO(electrical/mechanical): PLACEHOLDER = 5281.1 counts/rev / 2 pi, i.e. no extra
-    # gearing after the motor. Negative flips a motor. The firmware zeroes the arm
-    # encoders at boot, so power up with the arm at arm_home.
-    arm_counts_per_rad: [840.5, 840.5, 840.5, 840.5]
-    gripper_channel: 4
-    gripper_open_us: 1200.0
-    gripper_closed_us: 1800.0
-    gripper_use_contact: false   # true once the finger switch (`I`, gripper_contact) is fitted
+    # Joints, sizes, gearing and servo channels: config/arm.yaml (loaded by esp32.launch.py).
 
 crusher_node:
   ros__parameters:

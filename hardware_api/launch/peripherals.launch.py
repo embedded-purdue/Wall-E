@@ -14,7 +14,10 @@ NODES = ('head_eyes_node', 'audio_node', 'camera_node', 'arm_node', 'crusher_nod
 
 def generate_launch_description():
   config = PathJoinSubstitution([FindPackageShare('hardware_api'), 'config', 'peripherals.yaml'])
+  arm_config = PathJoinSubstitution([FindPackageShare('hardware_api'), 'config', 'arm.yaml'])
   return LaunchDescription([
+    DeclareLaunchArgument('arm_params_file', default_value=arm_config,
+                          description='arm sizes, limits, gearing and servo channels (config/arm.yaml)'),
     DeclareLaunchArgument('params_file', default_value=config, description='peripheral node parameter file'),
     *[
       Node(
@@ -22,7 +25,7 @@ def generate_launch_description():
         executable=name,
         name=name,
         output='screen',
-        parameters=[LaunchConfiguration('params_file')],
+        parameters=[LaunchConfiguration('arm_params_file'), LaunchConfiguration('params_file')],
       )
       for name in NODES
     ],

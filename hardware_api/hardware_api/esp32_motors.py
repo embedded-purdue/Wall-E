@@ -6,8 +6,10 @@ gets simple per-step position targets: `A <counts> ...`, one absolute encoder co
 arm motor, which the RoboClaw's position PID holds. The crusher is on/off at a capped
 duty (`C <percent>`), and the switch inputs come back with `I`.
 
-Counts per radian and the arm motor order are PLACEHOLDERS until electrical and
-mechanical confirm them (docs/esp32-protocol.md, "Arm and crusher").
+Each arm has two motors: the shoulder slide (meters along the L slot) and the shoulder
+swing (radians). Counts per meter/radian and the arm motor order are ESTIMATES in
+config/arm.yaml until electrical and mechanical confirm them (docs/esp32-protocol.md,
+"Arm and crusher").
 """
 
 from .crusher import CrusherBackend, CrusherSafety
@@ -19,21 +21,21 @@ from .joints import JointBackend, JointSpec
 class Esp32ArmJointBackend(JointBackend):
   """JointBackend for the arm motors. Joint i is motor i in the `A`/`J` messages.
 
-  angle = home + counts / counts_per_rad, so the encoders read 0 with the arm at its home
-  pose (the firmware zeroes them at boot). A negative counts_per_rad flips a motor's
-  direction. Only sends `A` when some target moved by at least min_change_counts, so a
+  position = home + counts / counts_per_unit (unit = meter for a slide, radian for a
+  swing), so the encoders read 0 with the arm at its home pose (the firmware zeroes them
+  at boot). A negative counts_per_unit flips a motor's direction. Only sends `A` when some target moved by at least min_change_counts, so a
   still arm does not flood the serial link at 50 Hz.
   """
 
-  def __init__(self, link: Esp32Link, specs: list[JointSpec], counts_per_rad: list[float],
+  def __init__(self, link: Esp32Link, specs: list[JointSpec], counts_per_unit: list[float],
                min_change_counts: int = 1):
-    if len(counts_per_rad) != len(specs):
-      raise ValueError(f'{len(counts_per_rad)} counts_per_rad values for {len(specs)} arm joints')
-    if any(c == 0 for c in counts_per_rad):
-      raise ValueError('counts_per_rad must be non-zero')
+    if len(counts_per_unit) != len(specs):
+      raise ValueError(f'{len(counts_per_unit)} counts_per_unit values for {len(specs)} arm motors')
+    if any(c == 0 for c in counts_per_unit):
+      raise ValueError('counts_per_unit must be non-zero')
     self._link = link
     self._specs = list(specs)
-    self._cpr = list(counts_per_rad)
+    self._cpr = list(counts_per_unit)
     self._min_change = min_change_counts
     self._targets = [spec.home for spec in specs]
     self._sent: list[int] | None = None
