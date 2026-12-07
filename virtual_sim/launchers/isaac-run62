@@ -1,0 +1,15 @@
+#!/bin/bash
+# Isaac Sim 6.2 - usage (on a GPU node):  isaac-run62 script.py [args...]
+S=/scratch/gilbreth/$USER/isaac
+V=$S/v62
+apptainer exec --nv --cleanenv \
+  --home $V/home:/home/isaac \
+  --bind $V/kit/cache:/isaac-sim/kit/cache \
+  --bind $V/kit/logs:/isaac-sim/kit/logs \
+  --bind $V/kit/data:/isaac-sim/kit/data \
+  --bind $HOME/isaac-projects:/project \
+  --bind $S/output:/output --bind $S/assets:/assets \
+  --env ACCEPT_EULA=Y,PRIVACY_CONSENT=Y \
+  --pwd /project \
+  $S/isaac-sim-6.2.0.sif \
+  /isaac-sim/python.sh "$@"
