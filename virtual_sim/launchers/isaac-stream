@@ -1,0 +1,14 @@
+#!/bin/bash
+# Usage (on a GPU node):  isaac-stream
+S=/scratch/gilbreth/$USER/isaac
+apptainer exec --nv --cleanenv \
+  --home $S/home:/home/isaac \
+  --bind $S/kit/cache:/isaac-sim/kit/cache \
+  --bind $S/kit/logs:/isaac-sim/kit/logs \
+  --bind $S/kit/data:/isaac-sim/kit/data \
+  --bind $HOME/isaac-projects:/project \
+  --bind $S/output:/output --bind $S/assets:/assets \
+  --env ACCEPT_EULA=Y,PRIVACY_CONSENT=Y \
+  --pwd /output \
+  $S/isaac-sim.sif \
+  /isaac-sim/isaac-sim.streaming.sh "$@"
