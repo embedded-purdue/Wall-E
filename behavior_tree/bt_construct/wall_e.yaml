@@ -1,0 +1,60 @@
+# Wall-e's allowed action & condition nodes when constructing the BT, + control & decorator nodes
+# Updated Dec 6th 26 -Josh W
+
+control_nodes:
+  Sequence: {}
+  Fallback: {}
+  Parallel:
+    required: [success_count, failure_count]
+  ReactiveSequence: {}
+  ReactiveFallback: {}
+  RoundRobin: {}
+  PipelineSequence: {}
+  RecoveryNode:
+    required: [number_of_retries]
+
+decorator_nodes:
+  Inverter: {}
+  ForceSuccess: {}
+  ForceFailure: {}
+  Repeat:
+    required: [num_cycles]
+  RetryUntilSuccessful:
+    required: [num_attempts]
+  KeepRunningUntilFailure: {}
+  Delay:
+    required: [delay_msec]
+  Timeout:
+    required: [msec]
+  RateController:
+    required: [hz]
+  DistanceController:
+    required: [distance]
+
+actions:
+  SearchFor:
+    required: [object, timeout_s]
+    optional: [hint]
+  NavigateTo:
+    required: [target, timeout_s]
+    optional: [location, stop_distance]
+  Express:
+    required: [emotion, timeout_s]
+  LookAt:
+    required: [target, timeout_s]
+    optional: [location]
+  GetObject:
+    required: [object, timeout_s]
+    optional: [location]
+  PutObject:
+    required: [object, target, timeout_s]
+    optional: [location]
+  Crush:
+    required: [object, timeout_s]
+
+conditions:
+  IsVisible:
+    required: [object]
+  IsAt:
+    required: [target]
+    optional: [location]
