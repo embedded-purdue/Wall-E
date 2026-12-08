@@ -1,6 +1,5 @@
-# Wall-E vocabulary in BTGenBot-2's allowed_primitives.yaml format.
-# Control and decorator nodes are copied from BTGenBot-2; actions/conditions are Wall-E's 11 skills.
-# Draft: names and parameters should match the BT team's shared YAML.
+# Wall-e's allowed action & condition nodes when constructing the BT, + control & decorator nodes
+# Updated Dec 6th 26 -Josh W
 
 control_nodes:
   Sequence: {}
@@ -11,7 +10,6 @@ control_nodes:
   ReactiveFallback: {}
   RoundRobin: {}
   PipelineSequence: {}
-  SequenceStar: {}
   RecoveryNode:
     required: [number_of_retries]
 
@@ -35,28 +33,28 @@ decorator_nodes:
 
 actions:
   SearchFor:
-    required: [object]
+    required: [object, timeout_s]
     optional: [hint]
   NavigateTo:
-    required: [target]
-  Say:
-    required: [text]
-    optional: [emotion]
+    required: [target, timeout_s]
+    optional: [location, stop_distance]
   Express:
-    required: [emotion]
+    required: [emotion, timeout_s]
   LookAt:
-    required: [target]
-  Grab:
-    required: [object]
-  MoveArm:
-    required: [pose]
-  Release:
-    optional: [target]
+    required: [target, timeout_s]
+    optional: [location]
+  GetObject:
+    required: [object, timeout_s]
+    optional: [location]
+  PutObject:
+    required: [object, target, timeout_s]
+    optional: [location]
   Crush:
-    required: [object]
+    required: [object, timeout_s]
 
 conditions:
   IsVisible:
     required: [object]
   IsAt:
     required: [target]
+    optional: [location]
