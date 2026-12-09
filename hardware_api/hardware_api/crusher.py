@@ -63,9 +63,14 @@ class MockCrusherBackend(CrusherBackend):
 class CrusherController:
   """Runs one crush cycle at a time: starts only when safe, aborts when not."""
 
-  def __init__(self, backend: CrusherBackend, cycle_time: float = 5.0, clock=time.monotonic):
+  def __init__(self, backend: CrusherBackend, cycle_time: float = 5.0, clock=time.monotonic,
+               extra_check=None):
+    """extra_check, if given, returns a list of extra problem names (empty = fine), e.g.
+    ['arm_not_stowed'] while an arm is out. It is checked like the switches: before
+    starting and every step() of a cycle."""
     if cycle_time <= 0.0:
       raise ValueError('cycle_time must be > 0')
+    self._extra_check = extra_check
     self._backend = backend
     self._cycle_time = cycle_time
     self._clock = clock
@@ -78,9 +83,15 @@ class CrusherController:
 
   def _safety_problems(self) -> list[str]:
     try:
-      return self._backend.read_safety().problems()
+      problems = self._backend.read_safety().problems()
     except Exception:  # an unreadable sensor is treated as unsafe
       return ['safety_read_failed']
+    if self._extra_check is not None:
+      try:
+        problems += list(self._extra_check())
+      except Exception:
+        problems.append('extra_check_failed')
+    return problems
 
   def run(self) -> tuple[bool, str]:
     """Start one cycle. Returns (started, message); a refusal never touches the motor."""

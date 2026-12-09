@@ -1,0 +1,6 @@
+<!-- GetObject with no can.location on the blackboard: fails with no_location. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <GetObject object="can"/>
+  </BehaviorTree>
+</root>

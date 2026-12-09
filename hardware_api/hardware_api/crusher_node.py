@@ -5,6 +5,8 @@
                    check fails, success=true if the cycle started.
                    call /crusher/stop (std_srvs/Trigger) to abort
                    publish /crusher/running (std_msgs/Bool, latched; changes only)
+                   with require_arm_stowed, also refuses (and aborts) unless
+                   /arm/stowed (std_msgs/Bool, latched, from arm_node) is true
                    publish /crusher/result (std_msgs/String, latched): the outcome of the
                    last request or cycle (refused: ..., running, complete, aborted: ...)
 
@@ -47,9 +49,16 @@ class CrusherNode(Node):
       self._backend = Esp32CrusherBackend(Esp32Link.shared(port, baud), duty)
     else:
       raise ValueError(f"unknown backend '{backend_name}'")
-    self._controller = CrusherController(self._backend, cycle_time)
+    # The crusher must not run while an arm is out over it. arm_node publishes
+    # /arm/stowed (latched); with no message yet, the arm counts as not stowed.
+    self._arm_stowed = False
+    require_stowed = self.declare_parameter('require_arm_stowed', False).value
+    extra = self._arm_problems if require_stowed else None
+    self._controller = CrusherController(self._backend, cycle_time, extra_check=extra)
 
     latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+    if require_stowed:
+      self.create_subscription(Bool, 'arm/stowed', self._on_arm_stowed, latched)
     self._running_pub = self.create_publisher(Bool, 'crusher/running', latched)
     self._result_pub = self.create_publisher(String, 'crusher/result', latched)
     self.create_service(Trigger, 'crusher/run', self._on_run)
@@ -59,6 +68,12 @@ class CrusherNode(Node):
     self._publish_state()
     self.create_timer(1.0 / rate_hz, self._on_timer)
     self.get_logger().info(f'crusher_node up with {backend_name} backend (refuses unless safe)')
+
+  def _on_arm_stowed(self, msg: Bool) -> None:
+    self._arm_stowed = msg.data
+
+  def _arm_problems(self) -> list[str]:
+    return [] if self._arm_stowed else ['arm_not_stowed']
 
   def _sync_mock_inputs(self) -> None:
     if not isinstance(self._backend, MockCrusherBackend):

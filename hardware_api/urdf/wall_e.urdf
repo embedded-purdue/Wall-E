@@ -7,7 +7,7 @@
   (docs/topics.md), so the sim, TF and the arm/head code can use them now:
     base_link, camera_link, ultrasonic_front
     head_pan, head_tilt, eye_left, eye_right            (/head/cmd, /eyes/expression)
-    left_/right_ slide, shoulder, wrist_roll           (/arm/cmd, see config/arm.yaml)
+    left_/right_ slide_x + slide_drop (= <side>_slide), shoulder, wrist_roll (see config/arm.yaml)
   Joint limits match config/peripherals.yaml (head) and config/arm.yaml (arms).
 
   base_link sits on the ground between the treads, x forward, y left, z up.
@@ -176,8 +176,9 @@
   <!-- Arms. Joint names and limits match config/arm.yaml; lengths are anwika's Onshape
        measurements (Dec 5), shapes are placeholders. The real slide runs along an upside-down
        L: 0.230 m forward, then 0.175 m down. A URDF joint can only move in a straight line,
-       so here the slide just keeps going forward past 0.230 m. TODO(Sneha): model the corner
-       (for example two prismatic joints fed from hardware_api/arm_kinematics.shoulder_position). -->
+       so the one real <side>_slide joint is drawn as two: <side>_slide_x (along the top leg,
+       0 to 0.230) then <side>_slide_drop (down the front leg, 0 to 0.175). arm_node publishes
+       both on /joint_states, split by hardware_api/arm_kinematics.urdf_joint_values. -->
   <!-- left arm -->
   <link name="left_shoulder_carriage">
     <inertial>
@@ -185,12 +186,20 @@
       <inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0003" iyz="0" izz="0.0003"/>
     </inertial>
   </link>
-  <joint name="left_slide" type="prismatic">
+  <link name="left_slot_corner"/>
+  <joint name="left_slide_x" type="prismatic">
     <parent link="base_link"/>
-    <child link="left_shoulder_carriage"/>
+    <child link="left_slot_corner"/>
     <origin xyz="0 0.27 0.424056" rpy="0 0 0"/>
     <axis xyz="1 0 0"/>
-    <limit lower="0.0" upper="0.405" effort="50.0" velocity="0.05"/>
+    <limit lower="0.0" upper="0.23" effort="50.0" velocity="0.05"/>
+  </joint>
+  <joint name="left_slide_drop" type="prismatic">
+    <parent link="left_slot_corner"/>
+    <child link="left_shoulder_carriage"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 -1"/>
+    <limit lower="0.0" upper="0.175" effort="50.0" velocity="0.05"/>
   </joint>
 
   <link name="left_upper_arm">
@@ -247,12 +256,20 @@
       <inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0003" iyz="0" izz="0.0003"/>
     </inertial>
   </link>
-  <joint name="right_slide" type="prismatic">
+  <link name="right_slot_corner"/>
+  <joint name="right_slide_x" type="prismatic">
     <parent link="base_link"/>
-    <child link="right_shoulder_carriage"/>
+    <child link="right_slot_corner"/>
     <origin xyz="0 -0.27 0.424056" rpy="0 0 0"/>
     <axis xyz="1 0 0"/>
-    <limit lower="0.0" upper="0.405" effort="50.0" velocity="0.05"/>
+    <limit lower="0.0" upper="0.23" effort="50.0" velocity="0.05"/>
+  </joint>
+  <joint name="right_slide_drop" type="prismatic">
+    <parent link="right_slot_corner"/>
+    <child link="right_shoulder_carriage"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <axis xyz="0 0 -1"/>
+    <limit lower="0.0" upper="0.175" effort="50.0" velocity="0.05"/>
   </joint>
 
   <link name="right_upper_arm">

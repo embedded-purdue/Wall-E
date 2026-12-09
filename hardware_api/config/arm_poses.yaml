@@ -1,0 +1,43 @@
+# Saved arm poses ("keyframes") and the numbers the action templates use.
+# Read by hardware_api/arm_poses.py (not a ROS parameter file; arm_node loads it by path,
+# param arm_poses_file). Every pose must be safe for both arms; tests/test_arm_poses.py
+# checks that.
+#
+# A pose is either
+#   joints: [slide (m), shoulder (rad), wrist_roll (rad)]   exact joint values, or
+#   tip: [x, z] (m, x forward, z up from base_link) plus optional roll (rad)
+#        where the gripper tip should be; the kinematics picks the joint values.
+# Both arms use the same pose (they are mirror images). To give one arm its own values,
+# add a `left:` or `right:` entry with the same keys inside the pose.
+#
+# Every pose is an ESTIMATE until it is tried on the real arm. The wave is Sneha's and
+# is not here.
+
+poses:
+  home:          # power-up pose: the encoders are zeroed here, so it must match arm_home
+    joints: [0.0, 0.0, 0.0]
+  stow:          # tucked for driving and while the crusher runs: rear of the slot, arm up
+    joints: [0.0, 1.3, 0.0]
+  ready:         # low and forward, about to reach for something on the floor
+    tip: [0.55, 0.35]
+  carry:         # holding something: close in and high, so it swings less while driving
+    tip: [0.45, 0.75]
+  handoff:       # held out to a person at about table height
+    tip: [0.65, 0.60]
+  crusher_drop:  # above the crusher opening. TODO(mechanical): each arm only moves in its
+                 # own side plane (y = +/-0.27 m), so the opening (or a chute) must be
+                 # reachable there. Replace with the measured spot.
+    joints: [0.0, 1.0, 0.0]
+
+settings:
+  approach_height: 0.09     # m above the object for the pre-grasp pose (plan: 8 to 10 cm)
+  grasp_min_z: 0.03         # m; never aim the tip lower than this (arm_min_height is 0.02)
+  grasp_speed_scale: 0.3    # the last approach and the lift go this fraction of full speed
+  place_height: 0.03        # m above the given spot when putting something down
+  place_default: [0.60, 0.0]  # (x, z) m: where put_object sets things down at a named spot
+                              # with no point (e.g. "bin" after navigate_to): the floor ahead
+  close_settle_s: 0.5       # s to wait after closing before checking the grip (plan: 0.3 to 0.5)
+  open_settle_s: 0.4        # s to wait after opening before moving away
+  grasp_retries: 1          # extra tries after a missed grasp (plan: retry once)
+  stowed_slide_tolerance: 0.01     # m; how close to `stow` counts as stowed
+  stowed_shoulder_tolerance: 0.05  # rad

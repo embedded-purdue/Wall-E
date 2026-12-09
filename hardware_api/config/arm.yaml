@@ -30,9 +30,45 @@ arm_node:
     arm_max: [0.405, 1.5708, 1.5708, 0.405, 1.5708, 1.5708]
     # Software speed limits (m/s for the slide, rad/s otherwise). ESTIMATE: slow on purpose.
     arm_max_speed: [0.05, 0.5, 1.5, 0.05, 0.5, 1.5]
+    # Acceleration limits for planned moves (m/s^2 for the slide, rad/s^2 otherwise).
+    # ESTIMATE: start low (plan: 1 rad/s^2) and raise slowly on the bench.
+    arm_max_accel: [0.1, 1.0, 3.0, 0.1, 1.0, 3.0]
     # Home ("rest") pose: rear of the slot, arm pointing forward, gripper level. ESTIMATE.
     # The firmware zeroes the motor encoders at power-up, so the arm MUST be at home then.
     arm_home: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+    # ---- Trajectory planning and safety (hardware_api/arm_core.py) ------------------
+    # Speed profile for planned moves: trapezoid (default) or quintic (smoother, slower).
+    arm_profile: trapezoid
+    # The real robot does not move until an operator checks the arm is at home and calls
+    # /arm/enable. Only enforced on the esp32 backend (the mock is always enabled).
+    arm_require_enable: true
+    # Tracking check: every arm_track_every ticks read the encoders (`J`); if a joint is
+    # further than its tolerance from the plan arm_track_fault_reads reads in a row, stop
+    # the arm and refuse moves until /arm/enable. 0 = do not check that joint (the wrist
+    # servos cannot report where they really are). ESTIMATE: 2 cm and about 200 counts.
+    arm_track_tolerance: [0.02, 0.25, 0.0, 0.02, 0.25, 0.0]
+    arm_track_every: 5          # 50 Hz / 5 = 10 encoder reads a second (plan: 10 to 25 Hz)
+    arm_track_fault_reads: 3
+    # Saved poses and template settings (not ROS parameters). Empty = the installed
+    # config/arm_poses.yaml.
+    arm_poses_file: ''
+    # Sideways position (y, m, + = left) of each arm's plane, same order as arm_sides.
+    # Must match the URDF (tests check). ESTIMATE.
+    arm_side_y: [0.27, -0.27]
+    # How far off an arm's plane an object may be and still be grabbed (m). ESTIMATE:
+    # the open gripper is 71 mm wide, so a 66 mm can has very little room.
+    arm_lateral_tolerance: 0.02
+
+    # ---- Trainable layer (hardware_api/arm_learning.py) -----------------------------
+    # Append every finished move to this dataset file (JSON lines) for training; '' = off.
+    # Example: /home/wall-e/logs/arm_moves.jsonl
+    arm_log_file: ''
+    # Learned tip correction from train_arm_model ('' = none). It is only applied when
+    # arm_correction_enabled is true; IK, the ground guard and the stall check still run
+    # after it, and it never shifts a target by more than its max_shift (3 cm).
+    arm_correction_file: ''
+    arm_correction_enabled: false
 
     # ---- Sizes for the kinematics (meters) ------------------------------------------
     slot_rear_x: 0.0          # ESTIMATE: how far forward of base_link the slot's rear end is

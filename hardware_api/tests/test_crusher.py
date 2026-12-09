@@ -132,3 +132,24 @@ def test_rejects_bad_cycle_time_and_abstract_backend():
 def test_safety_problems_lists_only_failures():
   assert CrusherSafety(True, True, True).problems() == []
   assert CrusherSafety(True, False, True).problems() == ['hardware_lock_engaged']
+
+
+def test_extra_check_blocks_start_and_aborts_a_cycle():
+  backend = MockCrusherBackend()
+  backend.chamber_closed = backend.hardware_lock_engaged = backend.contents_ok = True
+  arm_out = [True]
+  ctl = CrusherController(backend, cycle_time=5.0, clock=lambda: 0.0,
+                          extra_check=lambda: ['arm_not_stowed'] if arm_out[0] else [])
+  assert ctl.run() == (False, 'refused: arm_not_stowed') and not backend.running
+  arm_out[0] = False
+  assert ctl.run()[0] and backend.running
+  arm_out[0] = True
+  assert ctl.step() is False and not backend.running
+  assert ctl.last_result == 'aborted: arm_not_stowed'
+
+
+def test_extra_check_that_crashes_counts_as_unsafe():
+  backend = MockCrusherBackend()
+  backend.chamber_closed = backend.hardware_lock_engaged = backend.contents_ok = True
+  ctl = CrusherController(backend, extra_check=lambda: 1 / 0)
+  assert ctl.run() == (False, 'refused: extra_check_failed')

@@ -47,6 +47,7 @@ arm_node:
 
 crusher_node:
   ros__parameters:
+    require_arm_stowed: true   # refuse unless arm_node says both arms are at `stow`
     backend: mock
     cycle_time: 5.0          # s per crush cycle (placeholder)
     check_rate_hz: 20.0      # safety re-check rate while a cycle runs

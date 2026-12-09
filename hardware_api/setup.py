@@ -34,6 +34,9 @@ setup(
       'esp32_hardware = hardware_api.esp32_hardware:main',
       'bench_drive = hardware_api.bench_drive:main',
       'bench_esp32 = hardware_api.bench_esp32:main',
+      'bench_arm = hardware_api.bench_arm:main',
+      'train_arm_model = hardware_api.train_arm_model:main',
+      'plot_arm_errors = hardware_api.plot_arm_errors:main',
     ],
   },
 )

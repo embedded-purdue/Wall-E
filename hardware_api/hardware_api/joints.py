@@ -156,5 +156,19 @@ class JointController:
   def targets(self) -> dict[str, float]:
     return dict(self._targets)
 
+  def commanded(self) -> dict[str, float]:
+    """The positions last sent to the backend."""
+    return dict(self._commanded)
+
+  def reset_to(self, positions: dict[str, float]) -> None:
+    """Make these joints' commanded position and target this value right now (no slew).
+
+    For stopping where the arm really is after a fault. Values are clamped to the limits;
+    the next step() sends them.
+    """
+    for name, value in positions.items():
+      if name in self._specs and math.isfinite(value):
+        self._commanded[name] = self._targets[name] = self._specs[name].clamp(value)
+
   def at_target(self, tolerance: float = 1e-3) -> bool:
     return all(abs(self._targets[n] - self._commanded[n]) <= tolerance for n in self._targets)

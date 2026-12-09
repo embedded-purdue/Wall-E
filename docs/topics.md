@@ -47,10 +47,21 @@ Two arms, `left` and `right`. Settings and limits: `hardware_api/config/arm.yaml
 | Name | Kind | Type | Notes |
 | --- | --- | --- | --- |
 | `/arm/cmd` | topic, in | `sensor_msgs/JointState` | Joints `<side>_slide` (m along the L slot, 0 = rear), `<side>_shoulder` (rad, 0 = forward, + = up), `<side>_wrist_roll` (rad). Partial messages are fine. |
-| `/arm/<side>/tip_target` | topic, in | `geometry_msgs/Point` | Put that gripper tip here: m, x forward and z up from `base_link`, y ignored. Unreachable points are ignored with a warning. |
+| `/arm/<side>/tip_target` | topic, in | `geometry_msgs/Point` | Put that gripper tip here: m, x forward and z up from `base_link`, y ignored. A smooth planned move; unreachable points are ignored with a warning. |
+| `/arm/<side>/pose`, `/arm/pose` | topic, in | `std_msgs/String` | Move one arm / both arms to a saved pose (`config/arm_poses.yaml`: home, stow, ready, carry, handoff, crusher_drop). |
+| `/arm/<side>/pick` | topic, in | `geometry_msgs/Point` | Run the pick template on the object at (x, z). Progress on `/arm/sequence`. |
+| `/arm/<side>/place` | topic, in | `geometry_msgs/Point` | Run the place template: put the held object down at (x, z). |
+| `/arm/<side>/handoff` | service | `std_srvs/Trigger` | Hold the object out to a person, let go, stow. |
+| `/arm/<side>/drop_in_crusher` | service | `std_srvs/Trigger` | Drop the held object in the crusher and stow both arms. |
+| `/arm/stow` | service | `std_srvs/Trigger` | Both arms to `stow`. |
+| `/arm/sequence` | topic, out (latched) | `std_msgs/String` | `<id> <template> <status> <stage> <reason>`: id counts up per request, status running / succeeded / failed, `-` when empty. |
 | `/arm/<side>/tip` | topic, out | `geometry_msgs/Point` | Where that gripper tip is now (same frame). |
 | `/arm/state` | topic, out | `sensor_msgs/JointState` | |
-| `/arm/hold` | service | `std_srvs/Trigger` | Stop where it is. |
+| `/joint_states` | topic, out | `sensor_msgs/JointState` | URDF joint names for `robot_state_publisher` (the slide drawn as `<side>_slide_x` + `<side>_slide_drop`). |
+| `/arm/status` | topic, out (latched) | `std_msgs/String` | idle, moving, done, disabled, or why the last move ended (unreachable, unsafe_path, blocked, stopped, tracking_error ...). |
+| `/arm/stowed` | topic, out (latched) | `std_msgs/Bool` | Both arms at `stow`. The crusher refuses to run unless true. |
+| `/arm/hold` | service | `std_srvs/Trigger` | Stop where it is (also cancels a template). |
+| `/arm/enable` | service | `std_srvs/Trigger` | Real robot only: the operator confirms the arm is at home and clear; allows motion and clears a tracking fault. |
 | `/gripper/set` | service | `std_srvs/SetBool` | Every gripper: true = close, false = open. |
 | `/gripper/<side>/set` | service | `std_srvs/SetBool` | One gripper. |
 | `/gripper/state` | topic, out | `sensor_msgs/JointState` | `left_gripper`, `right_gripper`, 0 open to 1 closed. |

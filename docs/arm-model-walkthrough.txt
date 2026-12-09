@@ -1,0 +1,432 @@
+
+
+Words used below
+- Joint: one thing a motor moves. Each arm has three: the slide (moves the shoulder along an upside-down L slot, in meters), the shoulder (swings the arm, in radians, 0 = straight forward, positive = up) and the wrist roll (turns the gripper). Plus a gripper that opens and closes.
+- Tip: the end of the gripper. We describe it with (x, z) in the arm's side view: x forward from the robot's base_link origin, z up from the floor, in meters.
+- FK (forward kinematics): joint values in, tip position out. "If the slide is here and the shoulder is at this angle, where is the tip?"
+- IK (inverse kinematics): tip position in, joint values out. "Which joint values put the tip here?"
+- Trajectory: a plan for how every joint moves over time, so the motion starts and stops smoothly.
+- Template: a fixed list of steps for a job, like pick (open, go above, go down, close, check, lift).
+- Tick: one pass of the control loop. The arm runs at 50 ticks per second (every 20 ms).
+- ESP32: the microcontroller that drives the motors. We talk to it with short text messages: A (set arm encoder targets), J (read the encoders), P (servo), C (crusher), I (switch inputs). If it hears nothing for 500 ms it stops the motors (the "watchdog").
+- Encoder: a sensor on each motor that counts how far it turned. That is how we "measure" the joints.
+
+The path of one pick, start to finish
+- The behavior tree asks for the skill get_object with a 3D point (from vision).
+- skills/arm_skills.py turns that point into the robot's frame, picks which arm (left or right) it lines up with, and asks arm_node for the pick template at (x, z).
+- arm_node (hardware_api/arm_node.py) builds the pick steps (arm_sequences.py) and plays them with a SequenceRunner.
+- Each step asks ArmCore (arm_core.py) to move. ArmCore uses IK (arm_kinematics.py) to get joint values, plans a smooth and safe path (arm_trajectory.py), and plays it 50 times a second through the JointController, which sends targets to the ESP32.
+- Every 5 ticks ArmCore reads the encoders and checks the arm is following the plan. If not, it stops.
+- When a move ends, ArmCore can write a record to a log file (arm_learning.py). Later, train_arm_model.py learns from those logs, and plot_arm_errors.py charts whether the error is going down.
+
+
+1. THE ROBOT DESCRIPTION (URDF) AND A SMALL URDF READER
+======================================================
+
+hardware_api/urdf/wall_e.urdf (changed)
+- The URDF is the robot's description file: every part (link) and every joint between parts, with where they sit.
+- Before, each slide was one straight joint. The real slot is an upside-down L (a top leg 0.230 m long at z = 0.424 m, then a front leg going 0.175 m down), so one straight joint could not show it.
+- Now each slide is two joints: <side>_slide_x (along the top leg, 0 to 0.23 m) then <side>_slide_drop (down the front leg, 0 to 0.175 m), joined at a new link <side>_slot_corner.
+
+hardware_api/hardware_api/arm_kinematics.py (one function added)
+- urdf_joint_values(geo, side, joints) splits our one "slide" number into the two URDF joints, so the 3D view (RViz) shows the arm where it really is.
+- Snippet:
+    x_part = min(slide, slot_length)              # first along the top leg
+    drop   = max(0.0, slide - slot_length)        # anything past the corner goes down
+    return {f'{side}_slide_x': x_part, f'{side}_slide_drop': drop, ...shoulder, wrist...}
+- The rest of this file (the IK and FK) was written before today. Short version of the IK: the shoulder must be exactly "reach" (arm + gripper = 0.5526 m) away from the target, so draw a circle of that radius around the target and see where it crosses the L slot. Each crossing is a possible answer; it keeps the safe ones and picks the one closest to where the arm is now.
+
+hardware_api/hardware_api/urdf_model.py (new)
+- A tiny URDF reader, pure Python (no ROS needed), so vision code can ask "where is the camera relative to base_link for this head angle?".
+- UrdfModel(path) reads every joint: its parent and child link, its fixed offset (origin xyz and rpy), its axis and type (fixed, revolute, continuous, prismatic).
+- chain(link): the list of joints from the root down to that link.
+- transform(target, positions, base='base_link'): multiplies the 4x4 matrices down the chain. Each joint adds its fixed offset, then its motion (a rotation about the axis for revolute joints, a slide along the axis for prismatic ones).
+- Snippet:
+    for joint in chain:
+      m = m @ joint.origin
+      if joint.kind in ('revolute', 'continuous'): m = m @ rotate(joint.axis, value)
+      elif joint.kind == 'prismatic':              m = m @ translate(axis * value)
+- point(target, positions): the 3D position of that frame's origin. apply(m, point) moves any point with a matrix.
+
+
+2. THE PLANNER: SMOOTH, TIMED, SAFE MOVES
+=========================================
+
+hardware_api/hardware_api/arm_trajectory.py (new)
+
+JointLimits(max_speed, max_accel)
+- The fastest each joint may move and speed up. They come from config/arm.yaml (arm_max_speed and arm_max_accel).
+
+min_time(distance, limits, profile)
+- The shortest time a joint can travel a distance, starting and ending at rest.
+- "trapezoid" profile: speed up at full acceleration, cruise at top speed, slow down. Plotted as speed over time, it looks like a trapezoid.
+  - Long move (distance d at least v squared over a): time T = d / v + v / a.
+  - Short move (it never reaches top speed, so the shape is a triangle): T = 2 * square root of (d / a).
+- "quintic" profile: a smooth S curve (a 5th order polynomial) that also starts and ends with zero acceleration, so it is gentler but a bit slower: T = max(1.875 d / v, square root of (5.7735 d / a)).
+- Worked example with the shoulder's real limits in arm.yaml (v = 0.5 rad/s, a = 1.0 rad/s squared), moving d = 0.5 rad: v squared over a = 0.25, and d is more than that, so it is a long move: T = 0.5 / 0.5 + 0.5 / 1.0 = 1.5 s. A small 0.1 rad move never reaches top speed: T = 2 * square root of (0.1 / 1.0) = 0.63 s.
+
+_trapezoid_fraction(t, duration, distance, accel)
+- When the move must take longer than its own minimum (because another joint is slower), this finds a lower cruise speed that fits exactly, then says how far along the joint is at time t.
+- Snippet:
+    # d = v * (T - v / a)  ->  v = (a*T - sqrt(a^2*T^2 - 4*a*d)) / 2
+    v  = (accel * duration - sqrt((accel * duration) ** 2 - 4 * accel * d)) / 2
+    ta = v / accel                      # time spent speeding up
+    if t <= ta:              covered = 0.5 * accel * t * t
+    elif t < duration - ta:  covered = 0.5 * accel * ta * ta + v * (t - ta)
+    else:                    covered = d - 0.5 * accel * (duration - t) ** 2
+
+plan_segment(start, goal, limits, profile, speed_scale)
+- One move of several joints together. It works out every joint's min_time, takes the longest, and stretches the others to match, so all joints start and finish at the same moment (this is "synchronized", and it makes the tip travel in a clean path).
+- speed_scale (0 to 1) slows everything down, for example 0.3 for the last few cm of a grasp. Speed is scaled by s and acceleration by s squared, which keeps the same shape, only slower.
+
+Segment and Trajectory
+- Segment.sample(t): every joint's position at time t.
+- Trajectory(segments): segments played one after another. sample(t), goal(), times(dt) (every dt seconds from 0 to the end).
+
+plan_path, check_path, plan_safe
+- plan_path(start, waypoints): a Trajectory through a list of goals.
+- check_path(traj, guard, dt=0.01): walks the plan every 10 ms and returns the first time the guard says "not safe" (for the arm: a joint limit is broken or any part of the arm goes under arm_min_height), or None if it is safe the whole way.
+- plan_safe: tries the direct move. If that would dip into the ground, it tries two step moves: shoulders first then slides, then slides first then shoulders. If none is safe it returns None and the move is refused.
+- Snippet:
+    direct = plan_path(start, [goal], ...)
+    if ok(direct): return direct
+    for group in groups:                       # [[shoulders], [slides]]
+      first = {n: v for n, v in goal.items() if n in group}
+      two_step = plan_path(start, [first, goal], ...)
+      if ok(two_step): return two_step
+    return None
+
+
+3. NAMED POSES
+==============
+
+hardware_api/config/arm_poses.yaml (new) and hardware_api/hardware_api/arm_poses.py (new)
+- A keyframe is one named pose for one arm, written either as exact joints [slide, shoulder, wrist_roll] or as a tip point (x, z) that IK solves.
+- Poses now: home joints [0, 0, 0]; stow joints [0, 1.3, 0] (arm folded up); ready tip (0.55, 0.35); carry tip (0.45, 0.75); handoff tip (0.65, 0.60); crusher_drop joints [0, 1.0, 0] (a placeholder until the crusher opening is measured).
+- The same file holds the template settings: approach_height 0.09 m (how high above the object to stop first), grasp_min_z 0.03 m, grasp_speed_scale 0.3, place_height 0.03 m, place_default (0.60, 0.0), close_settle_s 0.5, open_settle_s 0.4, grasp_retries 1, and the tolerances for "is it stowed".
+- Keyframe.from_dict checks you gave exactly one of joints or tip. Keyframe.resolve(geo, current) returns joint values (checking a joints pose is safe, or running IK for a tip pose).
+- PoseBook.load(path): reads the file. names(), keyframe(name, side), resolve(name, side, geo, current).
+- PoseBook.problems(geometries): a list of every pose that an arm cannot reach, so a bad edit shows up at startup, not mid move.
+- PoseBook.is_at(name, side, geo, joints): is this arm at that pose, within the tolerance? Used for "stowed".
+
+
+4. THE MOTION CORE
+==================
+
+hardware_api/hardware_api/arm_core.py (new)
+- ArmCore is the whole arm brain without ROS, so the same code runs in arm_node on the robot, in bench_arm on the bench, and in the tests.
+- It is built with: the motor backend (ESP32 or a fake), each joint's spec (limits, home), each arm's geometry, the acceleration limits, the PoseBook, the grippers, a clock, the profile, whether it must be enabled first, the tracking tolerances, a function to read the encoders, and optionally the learned correction and a move log.
+
+Starting a move
+- enable(): the real robot does not move until someone checks the arm is at home and calls /arm/enable (the encoders are zeroed at power up, so home must be right). It also clears a fault.
+- move_to(targets, speed_scale): refuses if not enabled or faulted, clamps targets into the limits, calls plan_safe, and starts the trajectory. Returns (ok, reason).
+- move_tip(side, x, z): IK then move_to. If a learned correction is loaded and switched on, it first shifts the aim point a little (capped at 3 cm); IK and every safety check still run on the shifted point.
+- Snippet:
+    aim_x, aim_z = x, z
+    if self.correction is not None:
+      aim_x, aim_z = self.correction.corrected_target(side, x, z)
+    j = inverse(self.geometries[side], aim_x, aim_z, current=current)
+    self._next_kind, self._next_tips = 'tip', {side: ([x, z], [aim_x, aim_z])}
+    return self.move_to(to_targets(side, j), speed_scale)
+- move_pose(name, sides): look up the keyframe and move there.
+- jog(targets): a small direct nudge with no planning (for manual control), still clamped and guarded.
+- hold(): stop where it is now.
+- set_gripper, gripper_state, holding(side): open or close, and "is it holding something?" (None if the gripper cannot sense it).
+
+Every tick: step()
+- Samples the trajectory at the current time, gives it to the JointController (which caps how far a joint may jump per tick and blocks anything that would hit the ground), and sends the result to the motors.
+- When the time is up and the joints are at target, the move is "done". If the guard blocked it, it is "blocked".
+- Every arm_track_every ticks (5, so 10 times a second) it calls _check_tracking.
+- Snippet:
+    self.controller.command(self._traj.sample(now - self._t0))
+    positions = self.controller.step()
+    if self.controller.blocked: ... self._end_move(BLOCKED)
+    elif now - self._t0 >= self._traj.duration and self.controller.at_target(): ... self._end_move('done')
+    if self._ticks % self._track_every == 0: self._check_tracking(positions)
+
+Tracking check: _check_tracking(planned)
+- Reads the encoders and compares each joint to the plan. If one is off by more than its tolerance (2 cm for a slide, 0.25 rad for a shoulder) for 3 reads in a row, the arm faults: the move ends with "tracking_error", and the controller is reset to where the arm really is so the motors stop pushing. Someone has to look at it and call /arm/enable again.
+- This catches a jam, a slipping belt, or a motor that lost power.
+
+Other state
+- positions(), joints(side), tip(side), moving(), move_result(), is_stowed().
+- The reason words it can return: not_enabled, faulted, unreachable, unsafe_path, blocked, tracking_error, stopped, invalid_goal.
+
+Logging: _end_move(result) and record_grasp(side, held)
+- When a move ends, it builds one MoveRecord per arm that moved: what was asked (target tip), what was aimed at (after the correction), the joints commanded and measured, the FK tip, whether the correction was on, and the result. It writes them to the move log if there is one.
+- defer_log lets bench_arm add the ruler measurement before the record is written.
+- record_grasp writes "held", "missed" or "unknown" after the pick template checks the grip.
+
+hardware_api/hardware_api/joints.py (two methods added to JointController)
+- commanded(): the last target sent.
+- reset_to(positions): jump the controller's internal state to these values (used after a tracking fault).
+
+
+5. TEMPLATES AND THE SEQUENCE RUNNER
+====================================
+
+hardware_api/hardware_api/arm_sequences.py (new)
+
+Interfaces
+- ArmIO: what a template needs from an arm (move_pose, move_tip, moving, move_result, set_gripper, holding, is_stowed, hold). ArmCore has all of these, and the tests use fakes.
+- CrusherIO: run_crusher, crusher_status, stop_crusher.
+
+Steps (each has start() and poll(); poll returns None while busy, '' when done, or a reason when it failed)
+- MovePose, MoveTip: start a move, wait for it to finish, fail with the move's reason if it did not end "done".
+- Gripper(side, closed, settle_s): open or close, then wait settle_s seconds.
+- Wait(seconds).
+- CheckHolding(side, fail_goto): asks the gripper whether it holds something. If not, jump to the retry label. If the gripper cannot tell (None), it writes a note and assumes it is held. It also calls record_grasp so the log learns grasp results.
+- Label(name), Goto(label, times, fail_reason): a simple loop. Goto jumps back up to `times` times, then fails with fail_reason.
+- End(): finish now (skip the retry part below).
+- RequireStowed(): fail unless every arm is stowed.
+- RunCrusher(): start the crusher and wait for one cycle.
+
+SequenceRunner(arm, steps, crusher, timeout_s, clock)
+- Plays a step list, one tick at a time, without ever blocking (so the 50 Hz loop keeps running).
+- step(): starts the current step if needed, polls it, and moves on when it is done. Several instant steps can finish in one tick.
+- stage: the current step's stage word (reaching, closing, lifting, moving, opening, dropping), which the skills pass on as feedback.
+- cancel(): stops the arm (and the crusher if it was running) and fails with "canceled".
+
+The templates (functions that return a step list)
+- pick(side, x, z): open, go above the object, go down slowly, close, check the grip. On a miss: open, back up, try again (grasp_retries times), then fail with grasp_failed. On success: lift straight up slowly, then go to carry.
+- Snippet:
+    Gripper(side, False, open_s, stage='reaching'),
+    MoveTip(side, x, above, stage='reaching'),
+    Label('descend'),
+    MoveTip(side, x, gz, speed=slow, stage='reaching'),
+    Gripper(side, True, close_s, stage='closing'),
+    CheckHolding(side, fail_goto='retry'),
+    MoveTip(side, x, above, speed=slow, stage='lifting'),
+    MovePose('carry', side, stage='lifting'),
+    End(),
+    Label('retry'), Gripper(side, False, ...), MoveTip(side, x, above, ...),
+    Goto('descend', retries, GRASP_FAILED),
+- place(side, x, z): go above the spot, down slowly, open, back up, stow.
+- handoff(side): hold it out to the person, wait, open, stow.
+- crush(side): go to crusher_drop, open, stow BOTH arms, check they are stowed, then run one crusher cycle.
+- stow(): both arms to stow.
+- Before building, pick and place check every point is reachable and raise TemplateError("unreachable") if not, so a bad request fails right away.
+
+
+6. FROM THE CAMERA TO AN ARM
+============================
+
+hardware_api/hardware_api/arm_vision.py (new)
+- median_depth(depth_at, u, v, half=2): the middle depth value in a small 5 by 5 pixel window, so one bad pixel does not throw the point off.
+- pixel_to_camera(u, v, depth, fx, fy, cx, cy): the standard pinhole camera math. A pixel plus its depth becomes a 3D point in the camera's frame: x = (u - cx) * depth / fx, y = (v - cy) * depth / fy, z = depth.
+- camera_to_base(point, model, head_pan, head_tilt): uses the URDF reader to move that point into base_link (the robot's own frame).
+- odom_to_base(point, x, y, yaw): if the point was given in odom (the world frame from wheel odometry), move it into base_link using where the robot is.
+- reach_window(geo, z): the nearest and farthest x the tip can reach at height z.
+- plan_reach(point, geometries, side_y, lateral_tolerance, grasp_min_z): decides which arm should take the object and whether it can right now.
+  - The arms each move in a flat side plane (y = +0.27 m for left, -0.27 m for right). It picks the arm whose plane is closest to the object.
+  - If the object is within 2 cm of that plane and inside the reach window, it is ready.
+  - If not, it says why (off_plane, too_close, too_far, unreachable) and suggests a turn (radians) and a drive (meters) that would line it up.
+- Snippet:
+    side = min(side_y, key=lambda s: abs(y - side_y[s]))
+    lateral = y - side_y[side]
+    near, far = reach_window(geo, gz)
+    if abs(lateral) <= lateral_tolerance and near <= x <= far:
+      return Reach(side, x, gz, lateral, True)
+    turn  = atan2(y, x) - asin(plane_y / r)      # turn so the object lands in the plane
+    drive = ahead - (near + far) / 2             # then drive so it is mid reach
+- There is no depth or object detection code in any branch yet (checked all branches, PRs and forks on Dec 9). When Ayush's depth code lands, it only has to hand plan_reach a 3D point.
+
+
+7. THE ROS NODE
+===============
+
+hardware_api/hardware_api/arm_node.py (rewritten around ArmCore)
+- Builds an ArmCore from config/arm.yaml and runs core.step() (and the running template's step()) 50 times a second on a ROS timer.
+- What it listens to:
+  - /arm/cmd (JointState): move joints directly.
+  - /arm/<side>/tip_target (Point): move a tip to (x, z).
+  - /arm/pose and /arm/<side>/pose (String): go to a named pose.
+  - /arm/<side>/pick and /arm/<side>/place (Point): start those templates.
+- Services: /arm/<side>/handoff, /arm/<side>/drop_in_crusher, /arm/stow, /arm/hold, /arm/enable, and the gripper set services.
+- What it publishes every tick: /arm/state (joints), /arm/<side>/tip (FK tip), /joint_states (the URDF joint names, for RViz), the gripper state, /arm/status (idle, moving, done, blocked, disabled, or the fault), /arm/stowed (true or false), and /arm/sequence.
+- /arm/sequence is how the skills follow a template. It is one line: "<id> <template> <status> <stage> <reason>", for example "7 pick running reaching -" then "7 pick succeeded - -". Every request gets a new id, so the skills can tell their answer apart from an older one. If a template is already running, the new request gets "id name failed - busy".
+- Snippet (starting a template):
+    self._seq_id += 1
+    if self._busy(name): publish(f'{self._seq_id} {name} failed - busy'); return
+    steps = build()                         # may raise TemplateError -> 'failed - unreachable'
+    self._runner = seq.SequenceRunner(self._core, steps)
+    publish(f'{self._seq_id} {name} running - -')
+- New parameters: arm_max_accel, arm_profile, arm_require_enable, arm_track_tolerance, arm_track_every, arm_track_fault_reads, arm_poses_file, arm_side_y, arm_lateral_tolerance, arm_log_file, arm_correction_file, arm_correction_enabled.
+
+Crusher safety link
+- crusher.py: CrusherController takes an extra_check function. It must say yes before the motor starts (an error counts as "extra_check_failed").
+- crusher_node.py: new parameter require_arm_stowed. When true it listens to /arm/stowed and will not run the crusher unless the arms are stowed. peripherals.yaml and esp32.yaml turn it on.
+
+
+8. THE BENCH TOOL
+=================
+
+hardware_api/hardware_api/bench_arm.py (new)
+- Runs the real planner and safety checks against the ESP32 with no ROS, so the arm can be tested on a table.
+- It always asks you to confirm the arm is at home before moving (skip with --yes).
+- Commands:
+  - step <joint> <value>: one joint move, with --csv to save planned vs measured positions every tick.
+  - pose <name>, tip <side> <x> <z>: one move.
+  - grid <side>: visits about 23 tip points 10 cm apart. With --log FILE it asks you for the measured tip at each one; this is the training data.
+  - watchdog <joint>: starts a move, then goes quiet to check the ESP32 stops the motor after 500 ms.
+  - pick <side> <x> <z>: the full pick template.
+- Options: --fake (no hardware, a simulated ESP32), --log FILE, --correction FILE.
+- Pieces: build_core(params, link, ...) makes an ArmCore wired to the ESP32. Bench.tick() runs one control step and records planned vs measured. run_until_still() ticks until the move ends. worst_gaps() reports the biggest planned vs measured gap per joint. parse_measurement("0.553 0.301") reads what you type.
+
+
+9. THE SKILLS HOOKUP (SNEHA'S MOCK SKILLS)
+==========================================
+
+What was there
+- Sneha's skills package has a HardwareClient (the list of things a skill may ask the hardware for), FakeHardware (for tests), RosHardware (the real ROS topics), a MockWorld that pretends objects exist, and mock_skills_node that serves the skill actions.
+
+skills/skills/hardware.py (added)
+- ArmSequence: one parsed /arm/sequence line (id, template, status, stage, reason), with parse(text).
+- Two new methods on the interface: start_arm_template(name, side, x, z) and arm_sequence().
+
+skills/skills/fake_hardware.py and ros_hardware.py (added)
+- FakeHardware answers instantly (arm_failures lets a test make one template fail).
+- RosHardware publishes Points for pick and place, calls the Trigger services for handoff, drop_in_crusher and stow, and subscribes to /arm/sequence.
+- Also fixed an operator precedence bug in ros_hardware.py (a condition that was grouped wrong).
+
+skills/skills/arm_skills.py (new)
+- ArmModel.from_config(): reads hardware_api's arm.yaml and poses file (geometries, side planes, settings).
+- ArmSkills runs the three arm skills on the real arm model, one phase at a time:
+  - start_get_object(location, frame): convert to base_link, plan_reach, then the pick template. Not ready means it fails with out_of_reach (with the suggested turn and drive in detail).
+  - start_put_object(location, target, frame): "user" means handoff, "crusher" means drop_in_crusher, a point means place there, a named spot with no point means place on the floor in front of the arm.
+  - start_crush(): drop_in_crusher, then one crusher cycle.
+  - poll(): called every tick; reads /arm/sequence (ignoring answers with an older id), passes on the stage as feedback, and returns the Outcome when done. Arm reasons map to skill reasons: grasp_failed, out_of_reach, canceled, otherwise arm_error.
+  - cancel(): holds the arm and stops the crusher if this skill started it.
+  - held_side remembers which arm holds the object.
+- Snippet (following the arm):
+    seq = self._hw.arm_sequence()
+    if seq is None or seq.id <= self._last_id: return None     # not our answer yet
+    if seq.status == 'running': self._stage = seq.stage; return None
+    if seq.status == 'succeeded': return self._phase_done()
+    reason = {'grasp_failed': GRASP_FAILED, 'unreachable': OUT_OF_REACH}.get(seq.reason, ARM_ERROR)
+
+skills/skills/mock_skills.py and mock_skills_node.py (changed)
+- New parameter arm_mode: "mock" (Sneha's pretend arm, the default) or "model" (the real arm through ArmSkills).
+- In model mode, the node first runs Sneha's mock with dry_run=True. That keeps all her goal checks (is there an object, is the location valid, is something held) without pretending to move. Then ArmSkills does the real move, with feedback, cancel and timeout.
+- The fix to Sneha's code: Outcome had a distance field that is NaN (not a number) when unused. NaN never equals itself, and from Python 3.13 the auto made == compares field by field, so two identical failures compared unequal and 7 of her tests failed. A custom __eq__ treats two NaN distances as equal.
+- Snippet:
+    same_distance = (self.distance == other.distance
+                     or (math.isnan(self.distance) and math.isnan(other.distance)))
+    return (self.success, self.reason, self.location) == (...) and same_distance
+
+Tests
+- test_arm_skills.py uses FakeHardware. test_skills_on_arm_model.py plugs in a ModelHardware that runs the real ArmCore and CrusherController, so a get_object, put_object and crush run through the actual planner and templates.
+
+
+10. THE LEARNING LAYER
+======================
+
+Why a model
+- Our arm.yaml sizes are measured or estimated, and the real arm will be off by mm to cm. With many bench runs next semester we can learn that error and cancel it. It is two parts: calibration fixes the numbers, the learned correction cleans up what is left.
+
+hardware_api/hardware_api/arm_learning.py (new; pure Python, no numpy)
+
+MoveRecord and MoveLog (the dataset)
+- MoveRecord: one finished move. Fields: time, side, kind (tip, pose, joints, grasp), result, target_tip (asked), corrected_tip (aimed after correction), commanded joints, measured joints, fk_tip, real_tip (measured with a ruler, or later the camera), grasp (held, missed, unknown), note, session, corrected (was the correction on).
+- MoveLog(path): appends records as JSON lines (one JSON object per line), so a crash never corrupts old data. Each MoveLog stamps a session name (the date and time it was opened), so every bench run is one session in the charts.
+- read_logs(paths), make_record(...).
+
+least_squares(rows, ys, ridge)
+- Finds the weights that best fit ys from the rows (the classic "line of best fit", in more dimensions). Ridge adds a tiny penalty so it never blows up with too little data. _solve is a small Gaussian elimination.
+
+TipCorrection (the learned model)
+- What it learns: for each arm, the error dx and dz (real tip minus FK tip) as a smooth function of where the arm aimed.
+- The function is a degree 2 polynomial in (u, w), where u = x - 0.5 and w = z - 0.3 (centering keeps the numbers small): features 1, u, w, u*u, u*w, w*w. Six weights for dx and six for dz per arm. That is enough to capture "slightly too short and tilted", but too simple to memorize noise.
+- Why this model and not a neural network: with about 23 points per arm per session, a 12 number model trains in milliseconds, cannot overfit badly, is easy to read, and runs on the Jetson in pure Python. We can swap in something bigger later behind the same predict() call.
+- predict(side, x, z): the expected (dx, dz).
+- corrected_target(side, x, z): where to aim so the REAL tip lands on (x, z). It solves aim + error(aim) = target with 5 fixed point steps (guess, check, adjust), then caps the shift at max_shift (3 cm). Returns (x, z) untouched when switched off.
+- Snippet:
+    ax, az = x, z
+    for _ in range(5):
+      dx, dz = self.predict(side, ax, az)
+      ax, az = x - dx, z - dz
+    # then cap the shift (ax - x, az - z) at max_shift
+- fit(records): uses only finished moves with a real_tip; needs 8 per arm. save(path), load(path, enabled).
+- It is OFF by default (arm_correction_enabled: false). IK and all safety checks still run on the shifted aim.
+
+calibrate(geo, records) (fitting the arm.yaml numbers)
+- Finds the five numbers that make FK of the MEASURED joints match the measured tips best: slot_rear_x, slot_height, reach (arm length), shoulder_offset (the shoulder's true zero), slide_scale (belt stretch, which becomes encoder counts per meter).
+- Method: Gauss-Newton. Start from arm.yaml, nudge each number a tiny bit to see how the errors change (the Jacobian), solve a least squares for the best step, repeat 30 times.
+- Calibration.suggestions(): the arm.yaml lines to change, including the shoulder entry of arm_home and the slide entry of arm_counts_per_unit.
+- On synthetic data (an arm with planted mistakes plus 1 mm of measuring noise) calibration takes the error from 20.7 mm to 1.4 mm.
+
+hardware_api/hardware_api/train_arm_model.py (new)
+- python3 -m hardware_api.train_arm_model --logs FILES [--plot DIR]
+- Prints how many moves and grasps it has; runs calibrate per arm and prints the suggested numbers; checks the correction honestly by training on 4 of every 5 moves and testing on the 5th; saves the correction to config/arm_correction.json. With --plot it also writes the charts.
+- On synthetic data: 19.9 mm to 1.9 mm on 39 held back moves.
+
+
+11. THE ERROR CHARTS
+====================
+
+hardware_api/hardware_api/plot_arm_errors.py (new)
+- python3 -m hardware_api.plot_arm_errors --logs FILES --out arm_report
+- matplotlib is only imported here, and only when drawing; the robot never needs it.
+
+The numbers (testable without matplotlib)
+- usable(records): finished moves with a measured tip.
+- by_session(records): grouped by session, oldest first (older logs with no session tag are grouped by day).
+- landed_error: real tip vs the point we asked for (what really happened).
+- plain_error: real tip vs FK tip (how wrong the plain kinematics is).
+- correction_error: real tip vs FK tip plus the learned correction (how wrong it is with the model).
+- calibrated_error: real tip vs FK with the calibrated numbers.
+- session_table(records, geometries): one row per session. The model columns are "walk forward": for session N, the calibration and correction are fitted only on sessions 1 to N-1 and tested on session N. That is the honest test of "will it work on the next run".
+- Snippet:
+    rows, earlier = [], []
+    for name, recs in by_session(usable(records)):
+      model = TipCorrection.fit(earlier) if earlier else None
+      ... test model on recs ...
+      earlier += recs                      # only now does this session join the training data
+- held_out_correction(records): every move's error after correction, each predicted by a model that never saw it (5 groups, train on 4, test on 1).
+- error_grid(points, cell): average error in 10 cm squares, centered on the bench grid points.
+- reach_cloud(geo): sample points the arm can reach, to shade the reachable area.
+
+The pictures
+- error_by_session.png: one line per measure, per session. Blue = what really happened. Green = calibrated on earlier runs. Orange = correction trained on earlier runs. Shaded columns = sessions run with the correction on. When blue drops to meet orange, it is working.
+- aim_vs_landed.png: the arm's side view; circles where it aimed, dots where it landed, misses drawn 5 times bigger, reachable area in light grey.
+- error_map.png: average error per 10 cm square, before and after the correction.
+- sessions.csv and report.html: the numbers and a page with all three charts.
+- make_report(...) writes everything; main() is the command.
+- On the five fake sessions (two without the correction, three with it, each trained on the runs before), the real error drops from about 20 mm to about 2.4 mm.
+
+
+12. CONFIG AND DOCS
+===================
+
+- hardware_api/config/arm.yaml: the new arm parameters listed in section 7.
+- hardware_api/config/peripherals.yaml and esp32.yaml: require_arm_stowed: true for the crusher.
+- skills/config/mock_skills.yaml: arm_mode: mock. skills/package.xml depends on hardware_api.
+- hardware_api/setup.py: commands bench_arm, train_arm_model, plot_arm_errors.
+- docs/topics.md: every new topic and service. docs/wall-e-skills.txt: the arm interface, the new failure reasons, the "lifting" stage, and which template each skill uses.
+- docs/arm-training.txt: step by step training guide. hardware_api/README.md and skills/README.md: how to run all of this.
+
+
+13. TESTS
+=========
+
+- All run on a laptop with fakes, no hardware: 321 in hardware_api, 63 in skills, all passing.
+- tests/arm_fixtures.py: shared fake arm (sizes, poses, a fake clock that only moves when the test says so, and mock_core()).
+- test_arm_trajectory: the timing formulas, synchronization, speed scaling, the safe path search.
+- test_arm_poses: loading, bad files, IK poses, stowed checks.
+- test_urdf_model: the URDF reader against hand computed points, and the new L slot joints.
+- test_arm_core: enable gate, refusals, moves finishing, the ground guard, tracking faults, logging.
+- test_arm_sequences: every template, retries, grasp_failed, timeouts, cancel, the crusher only after stow.
+- test_arm_vision: pixel to 3D, frames, choosing an arm, turn and drive suggestions.
+- test_bench_arm: every bench command against the fake ESP32, including the grid measurement prompt.
+- test_arm_learning: the planted mistakes are found by calibration, the correction learns them, it is off by default and capped, logs round trip.
+- test_plot_arm_errors: sessions, the walk forward table (error falls under 3 mm once the correction is on), held out maps, and the files the report writes (skipped if matplotlib is missing).
+- In skills: test_arm_skills and test_skills_on_arm_model.
+
+
+WHAT IS STILL AN ESTIMATE OR TODO
+=================================
+
+- slot_rear_x in arm.yaml is an estimate, and arm_length may really be about 0.3845 m center to center. The first bench grid run plus train_arm_model will tell us.
+- crusher_drop is a placeholder pose until the crusher opening is measured.
+- Acceleration limits are guesses; bench_arm step --csv shows whether the motors keep up.
+- Nothing is committed or pushed. When you say so, it goes on anwika/arm-model as your commit.

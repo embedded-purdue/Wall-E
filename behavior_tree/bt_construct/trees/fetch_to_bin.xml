@@ -1,0 +1,12 @@
+<!-- Find a can, pick it up, drive to the bin and put it in. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <Sequence>
+      <SearchFor object="can"/>
+      <NavigateTo target="can"/>
+      <GetObject object="can"/>
+      <NavigateTo target="bin"/>
+      <PutObject location="bin"/>
+    </Sequence>
+  </BehaviorTree>
+</root>

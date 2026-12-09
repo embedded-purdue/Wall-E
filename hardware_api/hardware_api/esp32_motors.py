@@ -1,7 +1,7 @@
 """Arm motor and crusher backends that go through the ESP32. No ROS imports.
 
 The arm joints and the crusher are DC motors on RoboClaws behind the ESP32. Arm motion
-is planned on the Jetson (JointController slews toward the target), so the ESP32 only
+is planned on the Jetson (ArmCore plays a planned trajectory), so the ESP32 only
 gets simple per-step position targets: `A <counts> ...`, one absolute encoder count per
 arm motor, which the RoboClaw's position PID holds. The crusher is on/off at a capped
 duty (`C <percent>`), and the switch inputs come back with `I`.

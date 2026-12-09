@@ -212,3 +212,17 @@ def geometry_from_config(params: dict, side: str) -> ArmGeometry:
   return ArmGeometry(params['slot_rear_x'], params['slot_height'], params['slot_length'],
                      params['slot_drop'], params['arm_length'], params['gripper_length'],
                      lo[slide], hi[slide], lo[shoulder], hi[shoulder], params['arm_min_height'])
+
+
+def urdf_joint_values(geo: ArmGeometry, side: str, joints: ArmJoints) -> dict[str, float]:
+  """The URDF's joint values for one arm (for /joint_states and the robot model).
+
+  The URDF cannot bend a joint around the L's corner, so it draws <side>_slide as two
+  straight joints: <side>_slide_x along the top leg, then <side>_slide_drop down the front
+  leg. Shoulder and wrist roll keep their names.
+  """
+  s = max(0.0, min(geo.slot_length + geo.slot_drop, joints.slide))
+  _, shoulder, roll = joint_names(side)
+  return {f'{side}_slide_x': min(s, geo.slot_length),
+          f'{side}_slide_drop': max(0.0, s - geo.slot_length),
+          shoulder: joints.shoulder, roll: joints.roll}

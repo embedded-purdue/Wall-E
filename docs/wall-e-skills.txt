@@ -102,9 +102,11 @@ Result:
   success    bool
   reason     string
 Feedback:
-  stage      string         "reaching", "closing", "checking"
+  stage      string         "reaching", "closing", "checking",
+                            "lifting" (real arm)
 Fails with: invalid_goal, no_location, already_holding, timeout,
-  canceled
+  canceled; on the real arm also out_of_reach, grasp_failed,
+  arm_error
 XML ports: object (required)
 
 ---------------------------------------------------------------------
@@ -122,7 +124,7 @@ Result:
 Feedback:
   stage      string         "moving", "opening"
 Fails with: invalid_goal, unknown_target, not_holding, wrong_object,
-  timeout, canceled
+  timeout, canceled; on the real arm also out_of_reach, arm_error
 XML ports: location (required)
 
 ---------------------------------------------------------------------
@@ -138,7 +140,7 @@ Result:
 Feedback:
   stage      string         "dropping", "crushing"
 Fails with: invalid_goal, not_holding, wrong_object, crusher_unsafe,
-  timeout, canceled
+  timeout, canceled; on the real arm also arm_error
 XML ports: object (required)
 
 ---------------------------------------------------------------------
@@ -179,10 +181,25 @@ Topics and services:
                           base_link, y ignored
   /arm/<side>/tip         out, geometry_msgs/Point
                           gripper tip now, same frame
+  /arm/<side>/pose        in,  std_msgs/String, saved pose name
+                          (home, stow, ready, carry, handoff,
+                          crusher_drop); /arm/pose = both arms
+  /arm/<side>/pick        in,  geometry_msgs/Point, pick at (x, z)
+  /arm/<side>/place       in,  geometry_msgs/Point, put down at (x, z)
+  /arm/<side>/handoff     service std_srvs/Trigger, give to a person
+  /arm/<side>/drop_in_crusher
+                          service std_srvs/Trigger, drop and stow
+  /arm/stow               service std_srvs/Trigger, both arms
+  /arm/sequence           out (latched), std_msgs/String,
+                          "<id> <template> <status> <stage> <reason>"
   /arm/cmd                in,  sensor_msgs/JointState
                           joint targets, partial messages OK
   /arm/state              out, sensor_msgs/JointState
+  /arm/status             out (latched), std_msgs/String
+  /arm/stowed             out (latched), std_msgs/Bool
   /arm/hold               service std_srvs/Trigger, stop in place
+  /arm/enable             service std_srvs/Trigger, real robot:
+                          arm is at home, allow motion
   /gripper/set            service std_srvs/SetBool, both grippers,
                           true = close
   /gripper/<side>/set     service std_srvs/SetBool, one gripper
@@ -197,6 +214,16 @@ Joints:
   <side>_wrist_roll       rad
 
 Limits:
-  Joint and speed limits from arm.yaml.
-  The arm stops if any part would go below arm_min_height (0.02 m).
+  Joint, speed and acceleration limits from arm.yaml.
+  Every move is planned and checked for the ground before it starts;
+  the arm stops if any part would go below arm_min_height (0.02 m).
   Unreachable tip targets are ignored.
+  Real robot: no motion until /arm/enable; stops if the encoders
+  fall behind the plan. The crusher only runs with /arm/stowed true.
+
+Which skill uses which template (skills/arm_skills.py, when
+mock_skills_node runs with arm_mode: model):
+  get_object   pick      (feedback stages reaching, closing, lifting)
+  put_object   handoff for "user", drop_in_crusher for "crusher",
+               otherwise place
+  crush        drop_in_crusher, then /crusher/run

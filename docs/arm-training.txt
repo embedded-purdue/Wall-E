@@ -1,0 +1,61 @@
+HOW TO TRAIN THE ARM MODEL
+==========================
+
+What "training" means here
+- The arm's kinematics (the math that turns a target point into joint angles) uses the sizes in hardware_api/config/arm.yaml. If those sizes are a few mm off, or a belt stretches, the gripper tip lands a bit off target.
+- Training fixes that in two ways, both learned from bench measurements:
+  - Calibration: fits better numbers for arm.yaml (slot position, slot height, arm length, the shoulder's zero angle in arm_home, the slide's encoder counts per meter). You copy the numbers in by hand.
+  - Correction: a small learned model (a smooth curve over the reach area, called a degree-2 polynomial) that predicts how far off the tip will be at each spot, so the arm aims a little to the side to cancel it. It is capped at 3 cm and is off until you switch it on.
+- Every bench run is one "session". The charts compare sessions, so you can see the error going down run by run.
+
+What you need
+- The robot on the bench with the ESP32 plugged in (for example /dev/ttyUSB0), the arm at home.
+- A ruler or tape measure, and a fixed zero mark: x is forward from the base_link origin, z is up from the floor, both in meters, measured to the gripper tip.
+- On the laptop: matplotlib for the charts (pip install matplotlib). The robot never needs it.
+
+Step 1: collect measurements (about 15 minutes per arm)
+- Run the grid test with a log file. Use the same log file every time; new runs are added to the end:
+    python3 -m hardware_api.bench_arm --port /dev/ttyUSB0 grid left --log logs/arm_moves.jsonl
+- The arm visits about 23 points, 10 cm apart. At each one it stops and asks for the measured tip "x z" in meters.
+- Measure where the tip really is and type the two numbers, like: 0.553 0.301
+- Press Enter on its own to skip a point you could not measure. Skipped points are logged but not learned from.
+- Do the same for the right arm (grid right).
+- Tip: measure carefully. 1 mm of measuring error is fine; a typo of 10 cm is not. The training ignores moves that did not finish, but it trusts every number you type.
+
+Step 2: train
+- Run:
+    python3 -m hardware_api.train_arm_model --logs logs/arm_moves.jsonl --plot arm_report
+- It prints:
+  - how many moves it has, and how many have a measurement,
+  - for each arm, the calibration: the error before and after, and the arm.yaml numbers to use,
+  - the learned correction's error on held-back moves (moves it did not train on, so the number is honest),
+  - where it saved the correction (config/arm_correction.json).
+- It also saves the charts and report into the arm_report folder (that is what --plot does).
+- You need at least 10 measured moves per arm for calibration and 8 for the correction. One grid run is enough.
+
+Step 3: read the charts (open arm_report/report.html)
+- Error per session: the blue line is what really happened on that run. The green and orange lines are what the calibration and the correction would give, trained only on the runs before it. When blue drops to meet orange after you switch the correction on, it is working.
+- Aimed vs landed: circles are where the arm aimed, dots where the tip really landed. The miss is drawn 5 times bigger so a few mm is visible. Dots that all lean the same way mean a size in arm.yaml is off.
+- Error map: average error in each 10 cm square, before and after the correction. Dark squares are where the arm is worst. If a square stays dark after the correction, measure more points there, or check for something mechanical (play in a joint, a loose belt).
+- sessions.csv has the same numbers if you want them in a spreadsheet.
+
+Step 4: use what it learned
+- Calibration first (it is the real fix): copy the printed numbers into config/arm.yaml (slot_rear_x, slot_height, arm_length, the shoulder entries of arm_home, and the slide entries of arm_counts_per_unit). Rebuild.
+- Then the correction (it cleans up what is left): in config/arm.yaml set
+    arm_correction_file: config/arm_correction.json
+    arm_correction_enabled: true
+- For bench_arm, add --correction config/arm_correction.json to the grid command.
+- Then run Step 1 again. That new session shows whether it really got better.
+
+Step 5: repeat every bench day
+- Each run adds data, so the model gets better and you can see it on the chart.
+- After you change arm.yaml numbers, retrain the correction from new runs only (put only the new log files after --logs), because the old runs were made with the old numbers.
+- If an error number goes UP after a change, switch the correction off (arm_correction_enabled: false) and look at the aimed vs landed chart for that session.
+
+Charts without training
+- To only draw the charts:
+    python3 -m hardware_api.plot_arm_errors --logs logs/arm_moves.jsonl --out arm_report
+- Pick which session the aimed vs landed chart shows with --session "2027-01-18 15:00" (the names are in sessions.csv).
+
+Logs from the robot itself
+- arm_node can log every move too: set arm_log_file in config/arm.yaml. Those moves have no ruler measurement, so they do not train the tip model yet, but they record grasp results (held or missed) for later. Once the depth camera can see the gripper, it can fill in the measurement automatically.
