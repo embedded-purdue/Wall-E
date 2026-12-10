@@ -1,86 +1,162 @@
 [
   {
     "id": "ex_01",
-    "request": "Drive over to the toy car",
-    "description": "find an object and go to it",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Sequence>\n            <Fallback>\n                <IsVisible object=\"toy car\" />\n                <SearchFor object=\"toy car\" />\n            </Fallback>\n            <NavigateTo target=\"toy car\" />\n        </Sequence>\n    </BehaviorTree>\n</root>"
+    "source_id": "extra-228",
+    "archetype": "crush_then_express",
+    "request": "Squash that empty sparkling water can and seem intrigued, last I saw it was under a pile of laundry, go.",
+    "description": "Crush the empty sparkling water can, then express curious.",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"empty sparkling water can\" />\n                    <SearchFor object=\"empty sparkling water can\" hint=\"under a pile of laundry\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"empty sparkling water can\" timeout_s=\"60\" />\n                <RetryUntilSuccessful num_attempts=\"2\">\n                    <GetObject object=\"empty sparkling water can\" timeout_s=\"20\" />\n                </RetryUntilSuccessful>\n                <Crush object=\"empty sparkling water can\" timeout_s=\"20\" />\n                <Express emotion=\"curious\" timeout_s=\"5\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   },
   {
     "id": "ex_02",
-    "request": "Look for the sock under the bed and go to it",
-    "description": "find an object using a location hint and go to it",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Sequence>\n            <Fallback>\n                <IsVisible object=\"sock\" />\n                <SearchFor object=\"sock\" hint=\"under the bed\" />\n            </Fallback>\n            <NavigateTo target=\"sock\" />\n        </Sequence>\n    </BehaviorTree>\n</root>"
+    "source_id": "adwaiy-135",
+    "archetype": "find_go_grab_crush",
+    "request": "Take care of that empty energy drink can in the crusher.",
+    "description": "find the empty energy drink can, grab it and crush it",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"empty energy drink can\" />\n                    <SearchFor object=\"empty energy drink can\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"empty energy drink can\" timeout_s=\"60\" />\n                <RetryUntilSuccessful num_attempts=\"2\">\n                    <GetObject object=\"empty energy drink can\" timeout_s=\"20\" />\n                </RetryUntilSuccessful>\n                <Crush object=\"empty energy drink can\" timeout_s=\"20\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   },
   {
     "id": "ex_03",
-    "request": "Fetch the book and hand it to the user",
-    "description": "find an object, pick it up, and deliver it to the user",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Sequence>\n            <Fallback>\n                <IsVisible object=\"book\" />\n                <SearchFor object=\"book\" />\n            </Fallback>\n            <NavigateTo target=\"book\" />\n            <Grab object=\"book\" />\n            <NavigateTo target=\"user\" />\n            <Release target=\"user\" />\n        </Sequence>\n    </BehaviorTree>\n</root>"
+    "source_id": "akshat-098",
+    "archetype": "express_if_visible",
+    "request": "Glue stick visible? Smile.",
+    "description": "if the glue stick is visible, look happy; otherwise say it isn't seen",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <IsVisible object=\"glue stick\" />\n                <Express emotion=\"happy\" timeout_s=\"5\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   },
   {
     "id": "ex_04",
-    "request": "Pick up the empty juice box and crush it",
-    "description": "find an object, pick it up, and crush it in the can crusher",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Sequence>\n            <Fallback>\n                <IsVisible object=\"juice box\" />\n                <SearchFor object=\"juice box\" />\n            </Fallback>\n            <NavigateTo target=\"juice box\" />\n            <Grab object=\"juice box\" />\n            <Crush object=\"juice box\" />\n        </Sequence>\n    </BehaviorTree>\n</root>"
+    "source_id": "extra-108",
+    "archetype": "express_only",
+    "request": "Give me your amazed face because my team just lost!",
+    "description": "Show a surprised expression.",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Express emotion=\"surprised\" timeout_s=\"5\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   },
   {
     "id": "ex_05",
-    "request": "Move the marker onto the shelf",
-    "description": "pick up one object and put it down at another object",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Sequence>\n            <Fallback>\n                <IsVisible object=\"marker\" />\n                <SearchFor object=\"marker\" />\n            </Fallback>\n            <NavigateTo target=\"marker\" />\n            <Grab object=\"marker\" />\n            <Fallback>\n                <IsVisible object=\"shelf\" />\n                <SearchFor object=\"shelf\" />\n            </Fallback>\n            <NavigateTo target=\"shelf\" />\n            <Release target=\"shelf\" />\n        </Sequence>\n    </BehaviorTree>\n</root>"
+    "source_id": "adwaiy-237",
+    "archetype": "find_go_grab",
+    "request": "Snag the hat.",
+    "description": "find the hat, drive to it and grab it",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"hat\" />\n                    <SearchFor object=\"hat\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"hat\" timeout_s=\"60\" />\n                <RetryUntilSuccessful num_attempts=\"2\">\n                    <GetObject object=\"hat\" timeout_s=\"20\" />\n                </RetryUntilSuccessful>\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   },
   {
     "id": "ex_06",
-    "request": "Greet the visitor near the hallway",
-    "description": "find a person, look at them, wave, and speak",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Sequence>\n            <Fallback>\n                <IsVisible object=\"person\" />\n                <SearchFor object=\"person\" hint=\"near the hallway\" />\n            </Fallback>\n            <LookAt target=\"person\" />\n            <MoveArm pose=\"wave\" />\n            <Say text=\"Hello!\" emotion=\"happy\" />\n        </Sequence>\n    </BehaviorTree>\n</root>"
+    "source_id": "adwaiy-219",
+    "archetype": "find_go_grab_then_express",
+    "request": "Bowl in hand, then act amazed.",
+    "description": "find the bowl, grab it, then show a surprised face",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"bowl\" />\n                    <SearchFor object=\"bowl\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"bowl\" timeout_s=\"60\" />\n                <RetryUntilSuccessful num_attempts=\"2\">\n                    <GetObject object=\"bowl\" timeout_s=\"20\" />\n                </RetryUntilSuccessful>\n                <Express emotion=\"surprised\" timeout_s=\"5\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   },
   {
     "id": "ex_07",
-    "request": "If the plant is in front of you, look at it",
-    "description": "act only if an object is already visible, without searching or moving",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <IsVisible object=\"plant\" />\n                <LookAt target=\"plant\" />\n            </Sequence>\n            <Say text=\"I don't see a plant.\" emotion=\"confused\" />\n        </Fallback>\n    </BehaviorTree>\n</root>"
+    "source_id": "akshat-137",
+    "archetype": "grab_bring_to_user",
+    "request": "Fetch my toothbrush.",
+    "description": "Find and grab the toothbrush, then bring it to the user.",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"toothbrush\" />\n                    <SearchFor object=\"toothbrush\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"toothbrush\" timeout_s=\"60\" />\n                <RetryUntilSuccessful num_attempts=\"2\">\n                    <GetObject object=\"toothbrush\" timeout_s=\"20\" />\n                </RetryUntilSuccessful>\n                <Fallback>\n                    <IsVisible object=\"user\" />\n                    <SearchFor object=\"user\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"user\" timeout_s=\"60\" />\n                <PutObject object=\"toothbrush\" target=\"user\" timeout_s=\"20\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   },
   {
     "id": "ex_08",
-    "request": "Try to find the pen, and say so if you can't",
-    "description": "try a task and speak if it fails",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"pen\" />\n                    <SearchFor object=\"pen\" />\n                </Fallback>\n                <NavigateTo target=\"pen\" />\n            </Sequence>\n            <Say text=\"I couldn't find the pen.\" emotion=\"sad\" />\n        </Fallback>\n    </BehaviorTree>\n</root>"
+    "source_id": "akshat-091",
+    "archetype": "find_then_look",
+    "request": "Focus on the apple.",
+    "description": "find the apple and look at it",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"apple\" />\n                    <SearchFor object=\"apple\" timeout_s=\"30\" />\n                </Fallback>\n                <LookAt target=\"apple\" timeout_s=\"10\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   },
   {
     "id": "ex_09",
-    "request": "Keep collecting bottle caps until there are none left",
-    "description": "repeat a find-and-pick-up loop until nothing is left, then report",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Sequence>\n            <ForceSuccess>\n                <KeepRunningUntilFailure>\n                    <Sequence>\n                        <SearchFor object=\"bottle cap\" />\n                        <NavigateTo target=\"bottle cap\" />\n                        <Grab object=\"bottle cap\" />\n                        <NavigateTo target=\"bin\" />\n                        <Release target=\"bin\" />\n                    </Sequence>\n                </KeepRunningUntilFailure>\n            </ForceSuccess>\n            <Say text=\"All collected!\" emotion=\"happy\" />\n        </Sequence>\n    </BehaviorTree>\n</root>"
+    "source_id": "akshat-120",
+    "archetype": "look_at_user",
+    "request": "Eyes on me.",
+    "description": "Turn the camera toward the user.",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"user\" />\n                    <SearchFor object=\"user\" timeout_s=\"30\" />\n                </Fallback>\n                <LookAt target=\"user\" timeout_s=\"10\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   },
   {
     "id": "ex_10",
-    "request": "Drive to the window and then to the hallway",
-    "description": "visit several places in order",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Sequence>\n            <NavigateTo target=\"window\" />\n            <NavigateTo target=\"hallway\" />\n        </Sequence>\n    </BehaviorTree>\n</root>"
+    "source_id": "adwaiy-256",
+    "archetype": "look_only_if_visible",
+    "request": "Notebook in frame? Hold your view on it.",
+    "description": "if the notebook is visible look at it, otherwise say it isn't there",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <IsVisible object=\"notebook\" />\n                <LookAt target=\"notebook\" timeout_s=\"10\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   },
   {
     "id": "ex_11",
-    "request": "Show the user you're excited",
-    "description": "react with an emotion and a short spoken line",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Sequence>\n            <Express emotion=\"happy\" />\n            <Say text=\"Yay!\" emotion=\"happy\" />\n        </Sequence>\n    </BehaviorTree>\n</root>"
+    "source_id": "extra-141",
+    "archetype": "find_go_then_express",
+    "request": "Head to my ruler and seem puzzled.",
+    "description": "Go to the ruler, then express confused.",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"ruler\" />\n                    <SearchFor object=\"ruler\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"ruler\" timeout_s=\"60\" />\n                <Express emotion=\"confused\" timeout_s=\"5\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   },
   {
     "id": "ex_12",
-    "request": "Are you next to the shelf?",
-    "description": "answer a yes/no question about the robot's own state with a condition",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <IsAt target=\"shelf\" />\n                <Say text=\"Yes, I'm here!\" emotion=\"happy\" />\n            </Sequence>\n            <Say text=\"Not yet.\" emotion=\"curious\" />\n        </Fallback>\n    </BehaviorTree>\n</root>"
+    "source_id": "akshat-125",
+    "archetype": "find_then_go",
+    "request": "Crayon. Drive to it.",
+    "description": "Locate the crayon and navigate to it.",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"crayon\" />\n                    <SearchFor object=\"crayon\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"crayon\" timeout_s=\"60\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   },
   {
     "id": "ex_13",
-    "request": "Hold the book out so the user can see it",
-    "description": "find an object, bring it to the user, and hold it out without letting go",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Sequence>\n            <Fallback>\n                <IsVisible object=\"book\" />\n                <SearchFor object=\"book\" />\n            </Fallback>\n            <NavigateTo target=\"book\" />\n            <Grab object=\"book\" />\n            <NavigateTo target=\"user\" />\n            <MoveArm pose=\"user\" />\n        </Sequence>\n    </BehaviorTree>\n</root>"
+    "source_id": "akshat-217",
+    "archetype": "go_to_user_or_home",
+    "request": "Return home.",
+    "description": "Drive back home.",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"home\" />\n                    <SearchFor object=\"home\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"home\" timeout_s=\"60\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   },
   {
     "id": "ex_14",
-    "request": "Raise your arm",
-    "description": "move the arm to a named pose",
-    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <MoveArm pose=\"raised\" />\n    </BehaviorTree>\n</root>"
+    "source_id": "adwaiy-082",
+    "archetype": "report_if_at",
+    "request": "At your dock? Say whether the coaster's there.",
+    "description": "if at home, report whether the coaster is visible; otherwise say it isn't at home",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"home\" />\n                    <SearchFor object=\"home\" timeout_s=\"30\" />\n                </Fallback>\n                <IsAt target=\"home\" />\n                <Fallback>\n                    <Sequence>\n                        <IsVisible object=\"coaster\" />\n                        <Express emotion=\"confused\" timeout_s=\"5\" />\n                    </Sequence>\n                    <Express emotion=\"sad\" timeout_s=\"5\" />\n                </Fallback>\n            </Sequence>\n            <Express emotion=\"sad\" timeout_s=\"5\" />\n        </Fallback>\n    </BehaviorTree>\n</root>"
+  },
+  {
+    "id": "ex_15",
+    "source_id": "akshat-075",
+    "archetype": "report_if_visible",
+    "request": "Marker visible? Report.",
+    "description": "report whether the marker is currently visible",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <IsVisible object=\"marker\" />\n                <Express emotion=\"confused\" timeout_s=\"5\" />\n            </Sequence>\n            <Express emotion=\"sad\" timeout_s=\"5\" />\n        </Fallback>\n    </BehaviorTree>\n</root>"
+  },
+  {
+    "id": "ex_16",
+    "source_id": "monish-105",
+    "archetype": "grab_deliver_to_user",
+    "request": "Hand me the napkin.",
+    "description": "find the napkin, grab it, find the user, and release it to them",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"napkin\" />\n                    <SearchFor object=\"napkin\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"napkin\" timeout_s=\"60\" />\n                <RetryUntilSuccessful num_attempts=\"2\">\n                    <GetObject object=\"napkin\" timeout_s=\"20\" />\n                </RetryUntilSuccessful>\n                <Fallback>\n                    <IsVisible object=\"user\" />\n                    <SearchFor object=\"user\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"user\" timeout_s=\"60\" />\n                <PutObject object=\"napkin\" target=\"user\" timeout_s=\"20\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
+  },
+  {
+    "id": "ex_17",
+    "source_id": "adwaiy-279",
+    "archetype": "grab_drop_at_home",
+    "request": "Pen to your dock. Leave it.",
+    "description": "find the pen, grab it, drive home and release it",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"pen\" />\n                    <SearchFor object=\"pen\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"pen\" timeout_s=\"60\" />\n                <RetryUntilSuccessful num_attempts=\"2\">\n                    <GetObject object=\"pen\" timeout_s=\"20\" />\n                </RetryUntilSuccessful>\n                <Fallback>\n                    <IsVisible object=\"home\" />\n                    <SearchFor object=\"home\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"home\" timeout_s=\"60\" />\n                <PutObject object=\"pen\" target=\"home\" timeout_s=\"20\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
+  },
+  {
+    "id": "ex_18",
+    "source_id": "extra-250",
+    "archetype": "grab_place_at_object",
+    "request": "Stick the toy truck on the recycling bin. Now.",
+    "description": "Get the toy truck and put it at the recycling bin.",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"toy truck\" />\n                    <SearchFor object=\"toy truck\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"toy truck\" timeout_s=\"60\" />\n                <RetryUntilSuccessful num_attempts=\"2\">\n                    <GetObject object=\"toy truck\" timeout_s=\"20\" />\n                </RetryUntilSuccessful>\n                <Fallback>\n                    <IsVisible object=\"recycling bin\" />\n                    <SearchFor object=\"recycling bin\" timeout_s=\"30\" />\n                </Fallback>\n                <NavigateTo target=\"recycling bin\" timeout_s=\"60\" />\n                <PutObject object=\"toy truck\" target=\"recycling bin\" timeout_s=\"20\" />\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
+  },
+  {
+    "id": "ex_19",
+    "source_id": "adwaiy-015",
+    "archetype": "find_only",
+    "request": "Locate the stapler.",
+    "description": "search for the stapler",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"stapler\" />\n                    <SearchFor object=\"stapler\" timeout_s=\"30\" />\n                </Fallback>\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
+  },
+  {
+    "id": "ex_20",
+    "source_id": "extra-333",
+    "archetype": "find_with_hint",
+    "request": "Hunt for that flashlight on the ottoman.",
+    "description": "Search for the flashlight on the ottoman.",
+    "tree_xml": "<root BTCPP_format=\"4\" main_tree_to_execute=\"MainTree\">\n    <BehaviorTree ID=\"MainTree\">\n        <Fallback>\n            <Sequence>\n                <Fallback>\n                    <IsVisible object=\"flashlight\" />\n                    <SearchFor object=\"flashlight\" hint=\"on the ottoman\" timeout_s=\"30\" />\n                </Fallback>\n            </Sequence>\n            <ForceFailure>\n                <Express emotion=\"sad\" timeout_s=\"5\" />\n            </ForceFailure>\n        </Fallback>\n    </BehaviorTree>\n</root>"
   }
 ]
