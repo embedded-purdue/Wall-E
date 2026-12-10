@@ -1,0 +1,18 @@
+<!-- request: hmm roll over to my red mug then act intrigued try behind the couch -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="red mug" />
+                    <SearchFor object="red mug" hint="behind the couch" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="red mug" timeout_s="60" />
+                <Express emotion="curious" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

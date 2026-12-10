@@ -1,0 +1,18 @@
+<!-- request: hmm zip over to the measuring cup and report in -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="measuring cup" />
+                    <SearchFor object="measuring cup" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="measuring cup" timeout_s="60" />
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

@@ -1,0 +1,14 @@
+<!-- request: If you see the sketchbook, look amazed, my kid loves your faces. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <IsVisible object="sketchbook" />
+                <Express emotion="surprised" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

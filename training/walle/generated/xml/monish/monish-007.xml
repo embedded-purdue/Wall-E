@@ -1,0 +1,14 @@
+<!-- request: hey peek at the slipper if it's in your view -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <IsVisible object="slipper" />
+                <LookAt target="slipper" timeout_s="10" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

@@ -1,0 +1,14 @@
+<!-- request: ok so glance at the yo-yo if it's visible -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <IsVisible object="yo-yo" />
+                <LookAt target="yo-yo" timeout_s="10" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

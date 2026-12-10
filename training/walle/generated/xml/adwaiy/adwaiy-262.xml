@@ -1,0 +1,26 @@
+<!-- request: Please take the shoe from behind the door and put it in the cardboard box. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="shoe" />
+                    <SearchFor object="shoe" hint="behind the door" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="shoe" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="shoe" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="cardboard box" />
+                    <SearchFor object="cardboard box" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="cardboard box" timeout_s="60" />
+                <PutObject object="shoe" target="cardboard box" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

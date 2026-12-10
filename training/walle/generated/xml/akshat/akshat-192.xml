@@ -1,0 +1,14 @@
+<!-- request: Don't go hunting, but if you can spot the paper airplane from where you are, point your eyes at it. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <IsVisible object="paper airplane" />
+                <LookAt target="paper airplane" timeout_s="10" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

@@ -1,0 +1,18 @@
+<!-- request: There's a stray sock on the floor somewhere - park yourself next to it and show me how you feel about that. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="sock" />
+                    <SearchFor object="sock" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="sock" timeout_s="60" />
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

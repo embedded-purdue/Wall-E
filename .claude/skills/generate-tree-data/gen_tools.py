@@ -5,7 +5,7 @@
   gen_tools.py check [--only <person>] [files...]  # default: training/walle/generated/*.json
 Needs pyyaml (the BT validator imports it).
 """
-import argparse, csv, hashlib, json, random, re, sys, unicodedata
+import argparse, csv, hashlib, json, random, re, sys
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
@@ -17,10 +17,11 @@ sys.path[:0] = [str(REPO / "akshat-work/model"), str(REPO / "skills")]
 PEOPLE = ["monish", "akshat", "adwaiy"]  # object pools are split by this order -> lanes never overlap
 TARGET = 300
 # primary action = the skill the request is *about*; the rest of the tree is supporting steps.
-QUOTA = {"search": 35, "navigate": 35, "grab": 45, "release": 40, "arm": 30,
-         "crush": 25, "look": 30, "say": 20, "express": 25, "query": 15}  # sums to 300
-# Pure chat ("tell me a joke", "goodnight") is type=conversation in the test set: no tree. So Say is only
-# ever part of a physical/perceptual task here, never the whole request.
+QUOTA = {"search": 35, "navigate": 35, "grab": 55, "release": 50,
+         "crush": 25, "look": 40, "express": 45, "query": 15}  # sums to 300
+# There is no Say skill and no arm-pose skill (Dec 6 vocabulary). A "say/tell me" step inside a task is
+# <Express emotion="confused">, so the old say archetypes live under express; arm-pose requests are refusals.
+# Pure chat ("tell me a joke", "goodnight") is type=conversation in the test set: no tree.
 # Shapes the mocks can actually run from an empty-handed start (grab needs NavigateTo first,
 # Release/Crush need something held).
 ARCH = {
@@ -28,23 +29,21 @@ ARCH = {
     "navigate": ["find_then_go", "go_to_user_or_home", "find_go_then_express"],
     "grab": ["find_go_grab", "find_go_grab_then_express", "grab_bring_to_user"],
     "release": ["grab_deliver_to_user", "grab_place_at_object", "grab_drop_at_home"],
-    "arm": ["pose_only", "pose_then_say", "pose_then_express"],
     "crush": ["find_go_grab_crush", "crush_then_express"],
     "look": ["look_at_user", "find_then_look", "look_only_if_visible"],
-    "say": ["say_if_visible", "find_go_then_say", "come_to_user_then_say"],
-    "express": ["express_only", "express_if_visible", "express_then_say"],
+    "express": ["express_only", "express_if_visible", "express_then_say",
+                "say_if_visible", "find_go_then_say", "come_to_user_then_say"],
     "query": ["report_if_visible", "report_if_at"],
     # Out-of-scope / unsafe requests (like test-set type=cannot_do): NO tree, just an in-character
     # `reply` + `emotion`. Extra to QUOTA, so `plan` never emits these; write them by hand.
     "refuse": ["cannot_do"],
 }
-NO_OBJECT = {"go_to_user_or_home", "look_at_user", "pose_only", "pose_then_say", "pose_then_express",
-             "come_to_user_then_say", "express_only", "express_then_say"}
+NO_OBJECT = {"go_to_user_or_home", "look_at_user", "come_to_user_then_say", "express_only", "express_then_say"}
 REGISTERS = ["terse command", "polite/please", "casual slang", "question form (can you...)",
              "indirect, with a reason or context", "speech-to-text style: lowercase, no punctuation, a filler word"]
-# Ground truth for poses/emotions is the skills team's mocks, not a hand-copied list.
-from skills.mock_skills import EMOTIONS, NAMED_POSES as POSES  # noqa: E402
-POSES, EMOTIONS = list(POSES), [e for e in EMOTIONS if e != "neutral"]  # neutral = no reaction
+# Ground truth for emotions is the skills team's mocks, not a hand-copied list.
+from skills.mock_skills import EMOTIONS  # noqa: E402
+EMOTIONS = [e for e in EMOTIONS if e != "neutral"]  # neutral = no reaction
 # Small, safe-to-grab household items only (no scissors/candles/furniture).
 OBJECTS = ("ball,toy car,sock,book,marker,pen,remote,keys,shoe,teddy bear,water bottle,stapler,red mug,crayon,"
            "lunchbox,slipper,charger,hat,tape measure,spoon,cup,dog toy,phone,headphones,wallet,glasses,notebook,"
@@ -59,10 +58,15 @@ MESSAGES = ["dinner is ready", "the door is open", "it found the object", "it is
             "the floor is clean", "it is heading out", "it is back", "it needs help", "the battery is low"]  # things to relay, not chat
 STOP = set("a an the to and or of in on at is it me my you your please can could would go over up for with then if so "
            "wall-e walle hey just that this um uh like".split())
-SEQ = {"Sequence", "ReactiveSequence", "SequenceStar", "PipelineSequence"}
+SEQ = {"Sequence", "ReactiveSequence", "PipelineSequence"}
 FALLBACK = {"Fallback", "ReactiveFallback"}
 HINT_PRIMARY = {"search", "grab", "release"}
 PASSTHROUGH = {"RetryUntilSuccessful", "Timeout", "Delay", "RateController", "Repeat"}
+# yes/no checks: the "no" answer is a valid result, so their root Fallback ends in a plain Express.
+REPORT = {"report_if_visible", "report_if_at"}
+# mocks are named after the pre-Dec-6 skills and take no timeout/location ports.
+MOCK_SKILL = {"GetObject": "grab", "PutObject": "release"}
+MOCK_DROP = ("ID", "name", "timeout_s", "location", "stop_distance")
 REQUIRED = ("id", "request", "description", "tree_xml", "primary", "archetype", "object", "register",
             "source", "review_status")
 
@@ -91,7 +95,7 @@ def node_kind(node):
     return node.get("ID") if node.tag in ("Action", "Condition") else node.tag
 
 
-def robustness(root):
+def robustness(root, archetype=None):
     errors = []
 
     def walk(node, found):
@@ -106,8 +110,8 @@ def robustness(root):
             return walk(node[0], found)
         if kind in ("SearchFor", "IsVisible"):
             return found | {node.get("object", "")}
-        if kind in ("NavigateTo", "LookAt", "Grab", "IsAt"):
-            target = node.get("object" if kind == "Grab" else "target", "")
+        if kind in ("NavigateTo", "LookAt", "GetObject", "PutObject", "IsAt"):
+            target = node.get("object" if kind == "GetObject" else "target", "")
             if target not in found:
                 rule = "find-first-home/isat" if target == "home" or kind == "IsAt" else "find-first"
                 errors.append(f"{rule}: {kind} {target!r} has no earlier IsVisible/SearchFor")
@@ -121,8 +125,16 @@ def robustness(root):
     yield from errors
     if sum(not len(node) for node in root.iter()) == 1:
         yield "failure-path: single-leaf tree"
-    if top.tag not in FALLBACK or len(top) < 2 or len(top[-1]) or node_kind(top[-1]) not in ("Say", "Express"):
-        yield "failure-path: top-level Fallback/ReactiveFallback must end in Say or Express"
+    last = top[-1] if top.tag in FALLBACK and len(top) >= 2 else None
+    plain = last is not None and not len(last) and node_kind(last) == "Express"
+    if archetype is None and plain:  # xml with no json: report_if_* can't be told apart, accept both forms
+        pass
+    elif archetype in REPORT:
+        if not plain:
+            yield "failure-path: report_if_* root Fallback/ReactiveFallback must end in a plain Express"
+    elif (last is None or node_kind(last) != "ForceFailure" or len(last) != 1 or len(last[0])
+          or node_kind(last[0]) != "Express"):
+        yield "failure-path: root Fallback/ReactiveFallback must end in ForceFailure wrapping an Express"
 
 
 def has_hint(item):
@@ -152,16 +164,74 @@ def simulate(node, world, trace):
         return simulate(kids[0], world, trace)
     if kids:
         raise ValueError(f"{tag} is not simulated")
-    goal = {k: v for k, v in node.attrib.items() if k not in ("ID", "name")}
+    goal = {k: v for k, v in node.attrib.items() if k not in MOCK_DROP}
     skill = re.sub(r"(?<!^)(?=[A-Z])", "_", tag).lower()
-    if skill == "move_arm":
-        goal = {"pose_name": goal.get("pose", "")}
     # ponytail: the mock uses normalized visibility, while robustness checks literal blackboard keys.
-    if skill in ("navigate_to", "look_at", "grab", "release", "is_at"):
+    if skill in ("navigate_to", "look_at", "get_object", "put_object", "is_at"):
         goal["has_location"] = (goal.get("target") or goal.get("object", "")).strip().lower() in world.visible
-    out = world.run(skill, **goal)
+    if tag == "PutObject":  # release() has no object port: check what is put down is what is held
+        held = goal.pop("object", "").strip().lower()
+        if world.holding is not None and held != world.holding:
+            trace.append(f"{tag}!wrong_object")
+            return False
+    out = world.run(MOCK_SKILL.get(tag, skill), **goal)
     trace.append(f"{tag}{'' if out.success else '!' + (out.reason or 'false')}")
     return out.success
+
+
+def run_on_mocks(root, MockWorld):
+    """Run once from an empty world. Trees gated on "if X is in view" fail there by design (FAILURE is the
+    correct no-op), so those are run again with every IsVisible object already in view."""
+    trace = []
+    if simulate(root, MockWorld(), trace):
+        return True, trace
+    in_view = tuple(n.get("object", "") for n in root.iter() if node_kind(n) == "IsVisible")
+    trace = []
+    return simulate(root, MockWorld(visible=in_view), trace), trace
+
+
+def tree_problems(v, tree_xml, archetype, MockWorld):
+    """Validate one tree against the vocabulary, the robustness rules and the mocks."""
+    errs = []
+    root = v.validate(tree_xml)
+    for nd in root.iter():
+        a = nd.attrib
+        kind = node_kind(nd)
+        if any(c in x for x in a.values() for c in "{}"):
+            errs.append("unbound placeholder")
+        if "emotion" in a and a["emotion"] not in EMOTIONS:
+            errs.append(f"bad emotion {a['emotion']}")
+        # the mock crushes anything held; the BT contract is empty aluminum cans only
+        if kind == "Crush" and a.get("object") not in CRUSHABLE:
+            errs.append(f"Crush only takes empty aluminum cans, not '{a.get('object')}'")
+    errs.extend(robustness(root, archetype))
+    succeeded, trace = run_on_mocks(root, MockWorld)
+    if not succeeded or any("!" in step and step.split("!", 1)[0] not in ("IsVisible", "IsAt") for step in trace):
+        errs.append(f"fails on mocks: {' > '.join(trace)}")
+    return errs
+
+
+def check_xml_dirs(v, MockWorld, data):
+    """xml/<stem>/*.xml must match <stem>.json; folders with no json (e.g. extra/) are validated directly."""
+    errs = []
+    by_stem = {path.stem: {it.get("id"): it for it in items} for path, items in data.items()}
+    for folder in sorted(p for p in (GEN / "xml").iterdir() if p.is_dir()):
+        items = by_stem.get(folder.stem)
+        for f in sorted(folder.glob("*.xml")):
+            tag = f"xml/{folder.name}/{f.name}"
+            text = re.sub(r"<!--.*?-->", "", f.read_text(), flags=re.DOTALL)
+            if items is not None:
+                it = items.get(f.stem)
+                if not it or not it.get("tree_xml"):
+                    errs.append(f"{tag}: no tree with this id in {folder.stem}.json (delete it or rerun view_xml.py --clean)")
+                elif re.sub(r"\s+", "", text) != re.sub(r"\s+", "", it["tree_xml"]):
+                    errs.append(f"{tag}: differs from {folder.stem}.json (rerun view_xml.py or write_correct_xml.py)")
+                continue
+            try:
+                errs.extend(f"{tag}: {e}" for e in tree_problems(v, text, None, MockWorld))
+            except Exception as e:
+                errs.append(f"{tag}: invalid tree: {e}")
+    return errs
 
 
 def plan(person, n):
@@ -216,13 +286,11 @@ def plan(person, n):
             hint_gap += -3 if hinted else 1
             if hinted:
                 c["hint"] = "add a location hint (under/behind/next to/on something) and pass it to SearchFor"
-        if p == "arm":
-            c["pose"] = rng.choice([p for p in POSES if p != "crush_drop"])  # crush_drop is only ever part of a crush
         if "express" in arch or "emotion" in arch:
             c["emotion"] = rng.choice(EMOTIONS)
         if arch == "grab_place_at_object":
             c["place"] = rng.choice(PLACES)  # must be searched for before NavigateTo, like the object
-        if arch in ("come_to_user_then_say", "pose_then_say", "express_then_say"):
+        if arch in ("come_to_user_then_say", "express_then_say"):
             c["message"] = rng.choice(MESSAGES)
         cells.append(c)
     print(json.dumps({"person": person, "have": dict(have), "remaining_after": need, "cells": cells}, indent=1))
@@ -240,7 +308,6 @@ def check(files, only=None):
         paths = sorted(set(paths).union(GEN.glob("*.json")))
     data = {path: load(path) for path in paths}
     errs, seen, ids, shapes = [], [], set(), Counter()
-    say_texts = Counter()
     for path in sorted(data, key=lambda path: path.stem == only):
         items = data[path]
         before = json.dumps(items, indent=2) + "\n"
@@ -262,35 +329,10 @@ def check(files, only=None):
                     errs.append(f"{tag}: bad emotion {it['emotion']}")
             else:
               try:
-                  root = v.validate(it["tree_xml"])
+                  errs.extend(f"{tag}: {e}" for e in tree_problems(v, it["tree_xml"], it["archetype"], MockWorld))
                   canon = ET.fromstring(it["tree_xml"])  # one whitespace layout for every target, same as the seeds
                   ET.indent(canon, "    ")
                   it["tree_xml"] = ET.tostring(canon, encoding="unicode")
-                  for nd in root.iter():
-                      a = nd.attrib
-                      kind = node_kind(nd)
-                      if any(c in x for x in a.values() for c in "{}"):
-                          errs.append(f"{tag}: unbound placeholder")
-                      if "emotion" in a and a["emotion"] not in EMOTIONS:
-                          errs.append(f"{tag}: bad emotion {a['emotion']}")
-                      if kind == "MoveArm" and a.get("pose") not in POSES:
-                          errs.append(f"{tag}: bad pose {a.get('pose')}")
-                      # the mock crushes anything held; the BT contract is empty aluminum cans only
-                      if kind == "Crush" and a.get("object") not in CRUSHABLE:
-                          errs.append(f"{tag}: Crush only takes empty aluminum cans, not '{a.get('object')}'")
-                      if kind == "Say":
-                          say_text = a["text"]
-                          unpunctuated = "".join(c for c in say_text if not unicodedata.category(c).startswith("P"))
-                          normalized = " ".join(unpunctuated.casefold().split())
-                          say_texts[normalized] += 1
-                          if say_texts[normalized] > 5:
-                              errs.append(f"{tag}: say-repeat: {say_text!r} exceeds 5 uses")
-                  errs.extend(f"{tag}: {error}" for error in robustness(root))
-                  trace = []
-                  succeeded = simulate(root, MockWorld(), trace)
-                  if not succeeded or any("!" in step and step.split("!", 1)[0] not in ("IsVisible", "IsAt")
-                                          for step in trace):
-                      errs.append(f"{tag}: fails on mocks: {' > '.join(trace)}")
                   shapes[re.sub(r'="[^"]*"', "", re.sub(r"\s+", "", it["tree_xml"]))] += 1
               except Exception as e:
                   errs.append(f"{tag}: invalid tree: {e}")
@@ -314,6 +356,8 @@ def check(files, only=None):
     tot = sum(map(len, data.values()))
     if only:
         errs = [error for error in errs if error.startswith(f"{only}/")]
+    else:
+        errs.extend(check_xml_dirs(v, MockWorld, data))
     for s, n in shapes.most_common(5):
         if tot >= 20 and n / tot > .15:
             errs.append(f"tree shape is {n}/{tot} of data (>15%): {s[:80]}")

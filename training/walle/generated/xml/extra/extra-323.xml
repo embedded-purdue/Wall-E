@@ -1,0 +1,26 @@
+<!-- request: If you don't mind, toss the umbrella into the laundry basket. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="umbrella" />
+                    <SearchFor object="umbrella" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="umbrella" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="umbrella" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="laundry basket" />
+                    <SearchFor object="laundry basket" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="laundry basket" timeout_s="60" />
+                <PutObject object="umbrella" target="laundry basket" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

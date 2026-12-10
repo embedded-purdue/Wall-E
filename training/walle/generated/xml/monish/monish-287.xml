@@ -1,0 +1,22 @@
+<!-- request: That empty aluminum root beer can needs to fit in with the recycling. Crush it, then show me your happy face. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="empty root beer can" />
+                    <SearchFor object="empty root beer can" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="empty root beer can" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="empty root beer can" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Crush object="empty root beer can" timeout_s="20" />
+                <Express emotion="happy" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

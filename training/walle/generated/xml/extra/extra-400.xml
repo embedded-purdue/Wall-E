@@ -1,0 +1,26 @@
+<!-- request: Are you able to drop the orange off at home base? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="orange" />
+                    <SearchFor object="orange" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="orange" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="orange" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="home" />
+                    <SearchFor object="home" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="home" timeout_s="60" />
+                <PutObject object="orange" target="home" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

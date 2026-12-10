@@ -1,0 +1,17 @@
+<!-- request: Can you hunt for the paper airplane? I think it landed on top of the bookshelf. Let me know what you find. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="paper airplane" />
+                    <SearchFor object="paper airplane" hint="on top of the bookshelf" timeout_s="30" />
+                </Fallback>
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

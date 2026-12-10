@@ -1,0 +1,21 @@
+<!-- request: yo nab the calculator and look stoked about it -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="calculator" />
+                    <SearchFor object="calculator" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="calculator" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="calculator" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Express emotion="happy" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

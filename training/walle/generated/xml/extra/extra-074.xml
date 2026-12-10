@@ -1,0 +1,14 @@
+<!-- request: Point your camera at the lip balm only if it's in sight. Now. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <IsVisible object="lip balm" />
+                <LookAt target="lip balm" timeout_s="10" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

@@ -1,0 +1,16 @@
+<!-- request: It's getting dark and I've lost track of the flashlight. See where it is for me. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="flashlight" />
+                    <SearchFor object="flashlight" timeout_s="30" />
+                </Fallback>
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

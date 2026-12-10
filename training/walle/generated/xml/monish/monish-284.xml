@@ -1,0 +1,17 @@
+<!-- request: um find the banana by the fruit bowl and give me a holler when you spot it -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="banana" />
+                    <SearchFor object="banana" hint="by the fruit bowl" timeout_s="30" />
+                </Fallback>
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

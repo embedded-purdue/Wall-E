@@ -1,0 +1,26 @@
+<!-- request: Drop the toy truck in the bottom shelf, I think it's near the heater. Now. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="toy truck" />
+                    <SearchFor object="toy truck" hint="near the heater" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="toy truck" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="toy truck" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="bottom shelf" />
+                    <SearchFor object="bottom shelf" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="bottom shelf" timeout_s="60" />
+                <PutObject object="toy truck" target="bottom shelf" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

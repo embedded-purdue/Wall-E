@@ -1,0 +1,14 @@
+<!-- request: I need to know whose lunchbox that is, so hold your gaze on it if it's already in frame. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <IsVisible object="lunchbox" />
+                <LookAt target="lunchbox" timeout_s="10" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

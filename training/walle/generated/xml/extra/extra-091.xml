@@ -1,0 +1,17 @@
+<!-- request: face the ping pong ball fr -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="ping pong ball" />
+                    <SearchFor object="ping pong ball" timeout_s="30" />
+                </Fallback>
+                <LookAt target="ping pong ball" timeout_s="10" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

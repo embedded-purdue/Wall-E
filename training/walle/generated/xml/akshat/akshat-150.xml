@@ -1,0 +1,26 @@
+<!-- request: um can you find the marker its uh probably under the couch cushion and bring it over to me -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="marker" />
+                    <SearchFor object="marker" hint="under the couch cushion" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="marker" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="marker" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="user" />
+                    <SearchFor object="user" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="user" timeout_s="60" />
+                <PutObject object="marker" target="user" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

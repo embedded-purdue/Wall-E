@@ -1,0 +1,18 @@
+<!-- request: I'm trying to figure out where I dropped the marker during class prep, so head over to it and let me know once you're there. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="marker" />
+                    <SearchFor object="marker" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="marker" timeout_s="60" />
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

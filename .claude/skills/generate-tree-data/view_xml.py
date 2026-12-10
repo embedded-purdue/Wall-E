@@ -10,6 +10,8 @@
           the json (or has no tree), so write_correct_xml.py can't resurrect them
   default out_dir: training/walle/generated/xml/<person>/
 
+Each file starts with an XML comment holding the example's request; comments are
+ignored by write_correct_xml.py and the checker.
 Refusals (tree_xml == "") have no tree and are skipped.
 Edit the files, then run write_correct_xml.py <person> to copy them back.
 """
@@ -18,6 +20,12 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 GEN = REPO / "training/walle/generated"
+
+
+def request_comment(request: str) -> str:
+    # "--" is not allowed inside an XML comment
+    text = " ".join(request.split()).replace("--", "- -")
+    return f"<!-- request: {text} -->\n"
 
 
 def dump(person: str, ids: list[str], out_dir: Path | None, clean: bool) -> None:
@@ -46,7 +54,7 @@ def dump(person: str, ids: list[str], out_dir: Path | None, clean: bool) -> None
             if ids:
                 print(f"skip {item['id']}: no tree_xml (refusal)")
             continue
-        (out / f"{item['id']}.xml").write_text(xml.rstrip() + "\n")
+        (out / f"{item['id']}.xml").write_text(request_comment(item.get("request", "")) + xml.rstrip() + "\n")
         written += 1
 
     removed = 0

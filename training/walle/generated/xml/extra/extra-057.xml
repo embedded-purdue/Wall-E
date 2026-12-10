@@ -1,0 +1,16 @@
+<!-- request: It went missing yesterday, so find those sunglasses. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="sunglasses" />
+                    <SearchFor object="sunglasses" timeout_s="30" />
+                </Fallback>
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

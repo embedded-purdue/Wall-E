@@ -1,0 +1,26 @@
+<!-- request: Since the vacuum is coming through, could you toss the baseball cap into the toy bin? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="baseball cap" />
+                    <SearchFor object="baseball cap" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="baseball cap" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="baseball cap" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="toy bin" />
+                    <SearchFor object="toy bin" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="toy bin" timeout_s="60" />
+                <PutObject object="baseball cap" target="toy bin" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

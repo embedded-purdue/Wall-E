@@ -1,0 +1,22 @@
+<!-- request: um are you back at your dock right now and like can you see the deck of cards from over there -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="home" />
+                    <SearchFor object="home" timeout_s="30" />
+                </Fallback>
+                <IsAt target="home" />
+                <Fallback>
+                    <Sequence>
+                        <IsVisible object="deck of cards" />
+                        <Express emotion="confused" timeout_s="5" />
+                    </Sequence>
+                    <Express emotion="sad" timeout_s="5" />
+                </Fallback>
+            </Sequence>
+            <Express emotion="sad" timeout_s="5" />
+        </Fallback>
+    </BehaviorTree>
+</root>

@@ -1,0 +1,18 @@
+<!-- request: Nobody knows how a spoon ended up in the living room, so go check it out and look properly puzzled about it. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="spoon" />
+                    <SearchFor object="spoon" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="spoon" timeout_s="60" />
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

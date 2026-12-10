@@ -1,0 +1,26 @@
+<!-- request: dude snag that puzzle piece next to the rug and stash it on the low shelf -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="puzzle piece" />
+                    <SearchFor object="puzzle piece" hint="next to the rug" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="puzzle piece" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="puzzle piece" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="low shelf" />
+                    <SearchFor object="low shelf" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="low shelf" timeout_s="60" />
+                <PutObject object="puzzle piece" target="low shelf" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

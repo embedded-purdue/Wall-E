@@ -1,0 +1,26 @@
+<!-- request: Could you take the toy dinosaur from behind the toy bin and set it on the table? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="toy dinosaur" />
+                    <SearchFor object="toy dinosaur" hint="behind the toy bin" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="toy dinosaur" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="toy dinosaur" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="table" />
+                    <SearchFor object="table" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="table" timeout_s="60" />
+                <PutObject object="toy dinosaur" target="table" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

@@ -1,0 +1,17 @@
+<!-- request: Could you face that tea bag? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="tea bag" />
+                    <SearchFor object="tea bag" timeout_s="30" />
+                </Fallback>
+                <LookAt target="tea bag" timeout_s="10" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

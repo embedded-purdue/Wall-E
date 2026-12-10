@@ -1,0 +1,17 @@
+<!-- request: I want to snap a picture of the whistle from your camera, so find it and aim your view at it. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="whistle" />
+                    <SearchFor object="whistle" timeout_s="30" />
+                </Fallback>
+                <LookAt target="whistle" timeout_s="10" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

@@ -1,0 +1,26 @@
+<!-- request: Please take the tape measure over to the low shelf and leave it there for me. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="tape measure" />
+                    <SearchFor object="tape measure" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="tape measure" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="tape measure" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="low shelf" />
+                    <SearchFor object="low shelf" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="low shelf" timeout_s="60" />
+                <PutObject object="tape measure" target="low shelf" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

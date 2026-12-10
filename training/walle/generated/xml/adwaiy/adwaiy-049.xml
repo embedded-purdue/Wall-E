@@ -1,0 +1,17 @@
+<!-- request: uh find the deck of cards and point your camera at em -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="deck of cards" />
+                    <SearchFor object="deck of cards" timeout_s="30" />
+                </Fallback>
+                <LookAt target="deck of cards" timeout_s="10" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

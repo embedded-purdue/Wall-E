@@ -1,0 +1,20 @@
+<!-- request: um i think my glasses are next to the lamp can you grab them -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="glasses" />
+                    <SearchFor object="glasses" hint="next to the lamp" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="glasses" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="glasses" timeout_s="20" />
+                </RetryUntilSuccessful>
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

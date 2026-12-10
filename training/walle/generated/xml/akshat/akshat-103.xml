@@ -1,0 +1,22 @@
+<!-- request: Assuming you're right by me, could you please tell me if the computer mouse is visible from where you are? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="user" />
+                    <SearchFor object="user" timeout_s="30" />
+                </Fallback>
+                <IsAt target="user" />
+                <Fallback>
+                    <Sequence>
+                        <IsVisible object="computer mouse" />
+                        <Express emotion="confused" timeout_s="5" />
+                    </Sequence>
+                    <Express emotion="sad" timeout_s="5" />
+                </Fallback>
+            </Sequence>
+            <Express emotion="sad" timeout_s="5" />
+        </Fallback>
+    </BehaviorTree>
+</root>

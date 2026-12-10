@@ -1,0 +1,13 @@
+<!-- request: Would you let me know if you're parked by the baseball cap? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <IsVisible object="baseball cap" />
+                <IsAt target="baseball cap" />
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <Express emotion="sad" timeout_s="5" />
+        </Fallback>
+    </BehaviorTree>
+</root>

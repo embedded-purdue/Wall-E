@@ -1,0 +1,26 @@
+<!-- request: Would you mind fetching the frisbee and leaving it at your charging dock? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="frisbee" />
+                    <SearchFor object="frisbee" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="frisbee" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="frisbee" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="home" />
+                    <SearchFor object="home" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="home" timeout_s="60" />
+                <PutObject object="frisbee" target="home" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

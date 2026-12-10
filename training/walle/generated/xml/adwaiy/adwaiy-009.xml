@@ -1,0 +1,26 @@
+<!-- request: um can you take the towel and drop it in the cardboard box -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="towel" />
+                    <SearchFor object="towel" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="towel" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="towel" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="cardboard box" />
+                    <SearchFor object="cardboard box" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="cardboard box" timeout_s="60" />
+                <PutObject object="towel" target="cardboard box" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

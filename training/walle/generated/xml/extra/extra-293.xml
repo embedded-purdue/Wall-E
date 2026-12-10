@@ -1,0 +1,12 @@
+<!-- request: ayy let me know whether the tape measure is in front of you bro -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <IsVisible object="tape measure" />
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <Express emotion="sad" timeout_s="5" />
+        </Fallback>
+    </BehaviorTree>
+</root>

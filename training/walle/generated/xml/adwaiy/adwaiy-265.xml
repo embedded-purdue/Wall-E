@@ -1,0 +1,17 @@
+<!-- request: um look under the couch cushion for the coaster and tell me if its there -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="coaster" />
+                    <SearchFor object="coaster" hint="under the couch cushion" timeout_s="30" />
+                </Fallback>
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

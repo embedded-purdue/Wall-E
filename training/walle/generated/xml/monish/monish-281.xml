@@ -1,0 +1,17 @@
+<!-- request: I'm trying to show you which fruit I mean. Roll right up to the banana for me. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="banana" />
+                    <SearchFor object="banana" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="banana" timeout_s="60" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

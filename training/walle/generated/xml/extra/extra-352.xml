@@ -1,0 +1,17 @@
+<!-- request: real talk make your way to the hair clip, try by the fish tank -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="hair clip" />
+                    <SearchFor object="hair clip" hint="by the fish tank" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="hair clip" timeout_s="60" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

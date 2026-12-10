@@ -1,0 +1,26 @@
+<!-- request: Would you kindly collect the lunchbox from beside the fridge and keep it at your dock? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="lunchbox" />
+                    <SearchFor object="lunchbox" hint="beside the fridge" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="lunchbox" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="lunchbox" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="home" />
+                    <SearchFor object="home" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="home" timeout_s="60" />
+                <PutObject object="lunchbox" target="home" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

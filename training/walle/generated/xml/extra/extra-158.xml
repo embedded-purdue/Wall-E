@@ -1,0 +1,18 @@
+<!-- request: Zip to my mitten and show you're puzzled, I think it's under the coffee table! -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="mitten" />
+                    <SearchFor object="mitten" hint="under the coffee table" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="mitten" timeout_s="60" />
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

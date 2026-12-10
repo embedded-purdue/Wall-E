@@ -1,0 +1,22 @@
+<!-- request: At your dock? Say whether the coaster's there. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="home" />
+                    <SearchFor object="home" timeout_s="30" />
+                </Fallback>
+                <IsAt target="home" />
+                <Fallback>
+                    <Sequence>
+                        <IsVisible object="coaster" />
+                        <Express emotion="confused" timeout_s="5" />
+                    </Sequence>
+                    <Express emotion="sad" timeout_s="5" />
+                </Fallback>
+            </Sequence>
+            <Express emotion="sad" timeout_s="5" />
+        </Fallback>
+    </BehaviorTree>
+</root>

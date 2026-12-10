@@ -1,0 +1,17 @@
+<!-- request: Track down the oven mitt and give me a heads up, try under the desk! -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="oven mitt" />
+                    <SearchFor object="oven mitt" hint="under the desk" timeout_s="30" />
+                </Fallback>
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

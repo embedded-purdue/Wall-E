@@ -1,0 +1,26 @@
+<!-- request: Any chance you could move that red mug to the basket by the door, try on the windowsill? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="red mug" />
+                    <SearchFor object="red mug" hint="on the windowsill" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="red mug" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="red mug" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="basket by the door" />
+                    <SearchFor object="basket by the door" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="basket by the door" timeout_s="60" />
+                <PutObject object="red mug" target="basket by the door" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

@@ -1,0 +1,17 @@
+<!-- request: Find the piece of chalk and park next to it! -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="piece of chalk" />
+                    <SearchFor object="piece of chalk" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="piece of chalk" timeout_s="60" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

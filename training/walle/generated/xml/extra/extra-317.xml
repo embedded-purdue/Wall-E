@@ -1,0 +1,16 @@
+<!-- request: Hunt for the bookmark under the couch cushion, we're packing for a trip. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="bookmark" />
+                    <SearchFor object="bookmark" hint="under the couch cushion" timeout_s="30" />
+                </Fallback>
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

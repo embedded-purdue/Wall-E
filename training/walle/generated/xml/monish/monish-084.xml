@@ -1,0 +1,26 @@
+<!-- request: The used napkin is under the high chair. Mind picking it up and putting it into the laundry basket? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="napkin" />
+                    <SearchFor object="napkin" hint="under the high chair" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="napkin" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="napkin" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="laundry basket" />
+                    <SearchFor object="laundry basket" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="laundry basket" timeout_s="60" />
+                <PutObject object="napkin" target="laundry basket" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

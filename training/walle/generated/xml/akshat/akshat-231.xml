@@ -1,0 +1,16 @@
+<!-- request: I always drop my keys by the shoe rack when I get in, so check there for them. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="keys" />
+                    <SearchFor object="keys" hint="by the shoe rack" timeout_s="30" />
+                </Fallback>
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

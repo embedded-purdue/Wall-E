@@ -1,0 +1,20 @@
+<!-- request: Could you please pick up the computer mouse? It should be next to the laptop. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="computer mouse" />
+                    <SearchFor object="computer mouse" hint="next to the laptop" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="computer mouse" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="computer mouse" timeout_s="20" />
+                </RetryUntilSuccessful>
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

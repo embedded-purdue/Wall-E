@@ -1,0 +1,26 @@
+<!-- request: Hey, could you carry the flip flop to me, last I saw it was under the couch cushion? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="flip flop" />
+                    <SearchFor object="flip flop" hint="under the couch cushion" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="flip flop" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="flip flop" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="user" />
+                    <SearchFor object="user" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="user" timeout_s="60" />
+                <PutObject object="flip flop" target="user" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

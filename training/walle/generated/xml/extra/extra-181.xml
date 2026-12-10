@@ -1,0 +1,12 @@
+<!-- request: yo yo let me know whether the granola bar is in front of you rn -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <IsVisible object="granola bar" />
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <Express emotion="sad" timeout_s="5" />
+        </Fallback>
+    </BehaviorTree>
+</root>

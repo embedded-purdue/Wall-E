@@ -1,0 +1,17 @@
+<!-- request: Think you could find the teddy bear and turn your eyes toward it? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="teddy bear" />
+                    <SearchFor object="teddy bear" timeout_s="30" />
+                </Fallback>
+                <LookAt target="teddy bear" timeout_s="10" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

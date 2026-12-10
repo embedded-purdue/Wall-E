@@ -1,0 +1,26 @@
+<!-- request: uh i need the loose puzzle piece back could you scoop it up and pass it here -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="puzzle piece" />
+                    <SearchFor object="puzzle piece" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="puzzle piece" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="puzzle piece" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="user" />
+                    <SearchFor object="user" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="user" timeout_s="60" />
+                <PutObject object="puzzle piece" target="user" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

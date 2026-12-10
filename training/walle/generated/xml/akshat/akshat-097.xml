@@ -1,0 +1,17 @@
+<!-- request: I need a spoon for my yogurt but I have no clue where they went, have a look and let me know if one turns up. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="spoon" />
+                    <SearchFor object="spoon" timeout_s="30" />
+                </Fallback>
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

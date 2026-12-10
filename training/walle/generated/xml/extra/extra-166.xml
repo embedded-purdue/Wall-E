@@ -1,0 +1,26 @@
+<!-- request: ok so go get the pair of socks and bring it back to me, i think it's next to the printer for me thx -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="pair of socks" />
+                    <SearchFor object="pair of socks" hint="next to the printer" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="pair of socks" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="pair of socks" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="user" />
+                    <SearchFor object="user" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="user" timeout_s="60" />
+                <PutObject object="pair of socks" target="user" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

@@ -1,0 +1,16 @@
+<!-- request: um go check next to the sink for my cup -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="cup" />
+                    <SearchFor object="cup" hint="next to the sink" timeout_s="30" />
+                </Fallback>
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

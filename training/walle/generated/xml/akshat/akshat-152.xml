@@ -1,0 +1,18 @@
+<!-- request: My cursor froze and I think the mouse got knocked off the desk, so go find it and give me a happy face once you're next to it. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="computer mouse" />
+                    <SearchFor object="computer mouse" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="computer mouse" timeout_s="60" />
+                <Express emotion="happy" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

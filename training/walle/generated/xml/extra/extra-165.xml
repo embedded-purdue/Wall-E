@@ -1,0 +1,17 @@
+<!-- request: Since I want to take your picture, could you find that bottle cap and watch it? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="bottle cap" />
+                    <SearchFor object="bottle cap" timeout_s="30" />
+                </Fallback>
+                <LookAt target="bottle cap" timeout_s="10" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

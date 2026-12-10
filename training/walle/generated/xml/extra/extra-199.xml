@@ -1,0 +1,13 @@
+<!-- request: Tell me if you've reached the pencil case. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <IsVisible object="pencil case" />
+                <IsAt target="pencil case" />
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <Express emotion="sad" timeout_s="5" />
+        </Fallback>
+    </BehaviorTree>
+</root>

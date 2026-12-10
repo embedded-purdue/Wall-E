@@ -1,0 +1,22 @@
+<!-- request: I'd like to know whether you've made it over to me yet, and if the towel is in sight from your spot. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="user" />
+                    <SearchFor object="user" timeout_s="30" />
+                </Fallback>
+                <IsAt target="user" />
+                <Fallback>
+                    <Sequence>
+                        <IsVisible object="towel" />
+                        <Express emotion="confused" timeout_s="5" />
+                    </Sequence>
+                    <Express emotion="sad" timeout_s="5" />
+                </Fallback>
+            </Sequence>
+            <Express emotion="sad" timeout_s="5" />
+        </Fallback>
+    </BehaviorTree>
+</root>

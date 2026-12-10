@@ -1,0 +1,26 @@
+<!-- request: um go get the water balloon and bring it back to me -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="water balloon" />
+                    <SearchFor object="water balloon" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="water balloon" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="water balloon" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="user" />
+                    <SearchFor object="user" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="user" timeout_s="60" />
+                <PutObject object="water balloon" target="user" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

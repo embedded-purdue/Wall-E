@@ -1,0 +1,26 @@
+<!-- request: Can you park that tv remote by the table? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="tv remote" />
+                    <SearchFor object="tv remote" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="tv remote" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="tv remote" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="table" />
+                    <SearchFor object="table" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="table" timeout_s="60" />
+                <PutObject object="tv remote" target="table" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

@@ -1,0 +1,18 @@
+<!-- request: Please roll out to the frisbee, then give me word that you got there. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="frisbee" />
+                    <SearchFor object="frisbee" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="frisbee" timeout_s="60" />
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

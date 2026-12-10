@@ -1,0 +1,17 @@
+<!-- request: ok so look at my flip flop, last i saw it was under the piano bench rn -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="flip flop" />
+                    <SearchFor object="flip flop" hint="under the piano bench" timeout_s="30" />
+                </Fallback>
+                <LookAt target="flip flop" timeout_s="10" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

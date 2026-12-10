@@ -1,0 +1,18 @@
+<!-- request: If you don't mind, find the orange, go there, and look baffled, last I saw it was on the stairs. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="orange" />
+                    <SearchFor object="orange" hint="on the stairs" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="orange" timeout_s="60" />
+                <Express emotion="confused" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

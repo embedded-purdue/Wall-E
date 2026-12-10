@@ -1,0 +1,19 @@
+<!-- request: Before I head out on errands, tell me if you are docked. If you are, can you also see the plastic fork? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <IsVisible object="home" />
+                <IsAt target="home" />
+                <Fallback>
+                    <Sequence>
+                        <IsVisible object="plastic fork" />
+                        <Express emotion="confused" timeout_s="5" />
+                    </Sequence>
+                    <Express emotion="sad" timeout_s="5" />
+                </Fallback>
+            </Sequence>
+            <Express emotion="sad" timeout_s="5" />
+        </Fallback>
+    </BehaviorTree>
+</root>

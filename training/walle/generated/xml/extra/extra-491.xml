@@ -1,0 +1,26 @@
+<!-- request: Return the rubber ball to your base, last I saw it was in the corner by the bookcase, please. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="rubber ball" />
+                    <SearchFor object="rubber ball" hint="in the corner by the bookcase" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="rubber ball" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="rubber ball" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="home" />
+                    <SearchFor object="home" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="home" timeout_s="60" />
+                <PutObject object="rubber ball" target="home" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

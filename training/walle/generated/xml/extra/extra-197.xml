@@ -1,0 +1,26 @@
+<!-- request: Can you haul the bar of soap back to your home spot for me? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="bar of soap" />
+                    <SearchFor object="bar of soap" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="bar of soap" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="bar of soap" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="home" />
+                    <SearchFor object="home" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="home" timeout_s="60" />
+                <PutObject object="bar of soap" target="home" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

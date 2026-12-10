@@ -34,4 +34,4 @@ managed_components/
 .DS_Store
 *.env
 
-/training/walle/generated/xml/
+# /training/walle/generated/xml/

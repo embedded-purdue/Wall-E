@@ -1,0 +1,18 @@
+<!-- request: For the scene where nobody wants to play catch, would you drive to the ball and look gloomy? -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="ball" />
+                    <SearchFor object="ball" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="ball" timeout_s="60" />
+                <Express emotion="sad" timeout_s="5" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

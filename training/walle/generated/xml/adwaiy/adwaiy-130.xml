@@ -1,0 +1,26 @@
+<!-- request: Please pop the eraser into the laundry basket for now. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="eraser" />
+                    <SearchFor object="eraser" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="eraser" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="eraser" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="laundry basket" />
+                    <SearchFor object="laundry basket" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="laundry basket" timeout_s="60" />
+                <PutObject object="eraser" target="laundry basket" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>

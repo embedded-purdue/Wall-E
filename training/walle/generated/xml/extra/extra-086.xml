@@ -1,0 +1,26 @@
+<!-- request: Toss that measuring cup into the basket by the door. -->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <Fallback>
+            <Sequence>
+                <Fallback>
+                    <IsVisible object="measuring cup" />
+                    <SearchFor object="measuring cup" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="measuring cup" timeout_s="60" />
+                <RetryUntilSuccessful num_attempts="2">
+                    <GetObject object="measuring cup" timeout_s="20" />
+                </RetryUntilSuccessful>
+                <Fallback>
+                    <IsVisible object="basket by the door" />
+                    <SearchFor object="basket by the door" timeout_s="30" />
+                </Fallback>
+                <NavigateTo target="basket by the door" timeout_s="60" />
+                <PutObject object="measuring cup" target="basket by the door" timeout_s="20" />
+            </Sequence>
+            <ForceFailure>
+                <Express emotion="sad" timeout_s="5" />
+            </ForceFailure>
+        </Fallback>
+    </BehaviorTree>
+</root>
