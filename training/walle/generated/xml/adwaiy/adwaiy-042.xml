@@ -3,10 +3,7 @@
     <BehaviorTree ID="MainTree">
         <Fallback>
             <Sequence>
-                <Fallback>
-                    <IsVisible object="user" />
-                    <SearchFor object="user" timeout_s="30" />
-                </Fallback>
+                <IsVisible object="user" />
                 <IsAt target="user" />
                 <Fallback>
                     <Sequence>
