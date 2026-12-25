@@ -6,14 +6,17 @@ to use:
   python benchmark.py --models whisper-tiny moonshine-tiny -n 50
   python benchmark.py --data my_set.tsv                # tsv lines: path<TAB>transcript (16 kHz wav)
   python benchmark.py --selftest                       # check the WER math
+  python benchmark.py --rerun                          # ignore .cache/ and decode every clip again
 
-Writes results.csv next to this file.
+Writes results.csv next to this file. Decoded transcripts are cached in .cache/, so
+changing only the scoring or the clip filter re-scores in seconds.
 WER = (substitutions + deletions + insertions) / reference words, lower is better.
 RTF = compute time / audio length, lower is faster (0.1 = 10x faster than real time).
 """
 import argparse
 import csv
 import glob
+import json
 import os
 import re
 
@@ -57,14 +60,21 @@ def load_clips(data, n):
     return clips[::step][:n]
 
 
-def run(name, clips, threads):
-    rec = load(name, threads)
-    transcribe(rec, clips[0][0])  # warm-up, not timed
+def run(name, clips, threads, cache):
+    # Decoding is the slow part (about 9 min per full run) and scoring is instant,
+    # so reuse the cached hypothesis and timing; only a new model or clip is decoded.
+    todo = [c for c in clips if key(name, c[0], threads) not in cache]
+    rec = load(name, threads) if todo else None
+    if todo:
+        transcribe(rec, todo[0][1])  # warm-up, not timed
     errors = words = 0
     compute = audio = 0.0
     worst = []
-    for samples, ref in clips:
-        hyp, dt = transcribe(rec, samples)
+    for path, samples, ref in clips:
+        k = key(name, path, threads)
+        if k not in cache:
+            cache[k] = transcribe(rec, samples)
+        hyp, dt = cache[k]
         r, h = normalize(ref), normalize(hyp)
         e = edit_distance(r, h)
         errors, words, compute, audio = errors + e, words + len(r), compute + dt, audio + len(samples) / SR
@@ -74,6 +84,31 @@ def run(name, clips, threads):
     return {"model": name, "params_m": MODELS[name][2], "disk_mb": round(size_mb),
             "wer_pct": round(100 * errors / words, 2), "rtf": round(compute / audio, 4),
             "avg_latency_s": round(compute / len(clips), 3)}, worst[:3]
+
+
+CACHE = os.path.join(HERE, ".cache", "transcripts.json")
+
+
+def key(name, path, threads):
+    # ponytail: keyed by model name, clip path and threads, not model file hash;
+    # after swapping a model's files, pass --rerun once.
+    return f"{name}|{threads}|{path}"
+
+
+def load_cache():
+    try:
+        with open(CACHE) as f:
+            return {k: tuple(v) for k, v in json.load(f).items()}
+    except FileNotFoundError:
+        return {}
+
+
+def save_cache(cache):
+    # merge, so a --rerun of one model keeps the cached entries of the others
+    merged = {**load_cache(), **cache}
+    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+    with open(CACHE, "w") as f:
+        json.dump(merged, f)
 
 
 def selftest():
@@ -95,21 +130,24 @@ def main():
     p.add_argument("--threads", type=int, default=2)
     p.add_argument("--out", default=os.path.join(HERE, "results.csv"))
     p.add_argument("--selftest", action="store_true")
+    p.add_argument("--rerun", action="store_true", help="decode everything again, ignoring the cache")
     args = p.parse_args()
     if args.selftest:
         return selftest()
 
-    clips = [(read_audio(path), text) for path, text in load_clips(args.data, args.n)]
-    clips = [c for c in clips if len(c[0]) <= 28 * SR]  # whisper caps at 30 s incl. sherpa padding
-    print(f"{len(clips)} clips, {sum(len(s) for s, _ in clips) / SR / 60:.1f} min of audio\n")
+    clips = [(path, read_audio(path), text) for path, text in load_clips(args.data, args.n)]
+    clips = [c for c in clips if len(c[1]) <= 28 * SR]  # whisper caps at 30 s incl. sherpa padding
+    print(f"{len(clips)} clips, {sum(len(s) for _, s, _ in clips) / SR / 60:.1f} min of audio\n")
+    cache = {} if args.rerun else load_cache()
     rows = []
     for name in args.models:
-        row, worst = run(name, clips, args.threads)
+        row, worst = run(name, clips, args.threads, cache)
         rows.append(row)
         print(row)
         for w, ref, hyp in worst:
             print(f"   {w:.0%}  ref: {ref}\n         hyp: {hyp}")
 
+    save_cache(cache)
     with open(args.out, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=rows[0])
         writer.writeheader()
